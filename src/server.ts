@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { env } from './env.ts';
 import { pool } from './db.ts';
 import { z } from 'zod';
+import { answer } from './rag.ts';
 
 const app = Fastify({
   logger: true,
@@ -34,6 +35,11 @@ app.get('/destinations', async (request, reply) => {
     [country ?? null],
   );
   return reply.status(200).send(rows);
+});
+
+app.post('/ask', async (req, _) => {
+  const { question } = z.object({ question: z.string().min(3).max(1000) }).parse(req.body);
+  return answer(question);
 });
 
 await app
