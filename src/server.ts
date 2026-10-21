@@ -3,6 +3,7 @@ import { env } from './env.ts';
 import { pool } from './db.ts';
 import { z } from 'zod';
 import { answer } from './rag.ts';
+import { chatRoutes } from './chat-routes.ts';
 
 const app = Fastify({
   logger: true,
@@ -41,6 +42,8 @@ app.post('/ask', async (req, _) => {
   const { question } = z.object({ question: z.string().min(3).max(1000) }).parse(req.body);
   return answer(question);
 });
+
+await app.register(chatRoutes);
 
 await app
   .listen({ port: env.PORT, host: '0.0.0.0' })
