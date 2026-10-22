@@ -1,7 +1,19 @@
 import type { FastifyInstance } from 'fastify';
-import { BaseMessage, HumanMessage } from '@langchain/core/messages';
+import {
+  BaseMessage,
+  HumanMessage,
+  AIMessage,
+  AIMessageChunk,
+  type UsageMetadata,
+} from '@langchain/core/messages';
+import type { Document } from '@langchain/core/documents';
 import { z } from 'zod';
 import { buildGraph } from './graph.js';
+import { LangfuseClient } from '@langfuse/client';
+import { m } from './telemetry.js';
+import { addUsage, startChatTrace } from './chat-trace.js';
+
+const langfuse = new LangfuseClient();
 
 const ChatBody = z.object({
   userId: z.string().min(1),
@@ -39,16 +51,47 @@ export async function chatRoutes(app: FastifyInstance) {
 
   app.post('/chat', async (req) => {
     const { message, threadId, userId } = ChatBody.parse(req.body);
-    const result = await graph.invoke(
-      { messages: [new HumanMessage(message)], attempts: 0 },
-      {
-        configurable: { thread_id: threadId, user_id: userId },
-      },
-    );
-    return {
-      answer: result.messages.at(-1)?.text,
-      sources: [...new Set(result.docs.map((d): unknown => d.metadata.source).filter(isString))],
-    };
+    const trace = startChatTrace({ userId, threadId, route: '/chat' });
+
+    try {
+      const result = await graph.invoke(
+        { messages: [new HumanMessage(message)], attempts: 0 },
+        {
+          configurable: { thread_id: threadId, user_id: userId },
+          callbacks: trace.callbacks,
+          runName: trace.runName,
+        },
+      );
+
+      const last = result.messages.at(-1);
+      trace.recordAnswer({
+        docsCount: result.docs.length,
+        usage: AIMessage.isInstance(last) ? last.usage_metadata : undefined,
+      });
+      trace.finish('ok');
+
+      return {
+        answer: last?.text,
+        sources: [...new Set(result.docs.map((d): unknown => d.metadata.source).filter(isString))],
+        traceId: trace.traceId(), // frontend sends it back when the user clicks 👍/👎
+      };
+    } catch (err) {
+      trace.finish('error');
+      throw err;
+    }
+  });
+
+  app.post('/feedback', async (req, reply) => {
+    const { traceId, value, comment } = z
+      .object({
+        traceId: z.string(),
+        value: z.union([z.literal(0), z.literal(1)]),
+        comment: z.string().max(1000).optional(),
+      })
+      .parse(req.body);
+    langfuse.score.create({ traceId, name: 'user_feedback', value, comment });
+    m.feedback.add(1, { value: value ? 'up' : 'down' });
+    return reply.status(204).send();
   });
 
   // Streaming
@@ -61,6 +104,8 @@ export async function chatRoutes(app: FastifyInstance) {
     const abort = new AbortController();
     res.raw.on('close', () => abort.abort());
 
+    const trace = startChatTrace({ userId, threadId, route: '/chat/stream' });
+
     try {
       const stream = await graph.stream(
         {
@@ -69,27 +114,53 @@ export async function chatRoutes(app: FastifyInstance) {
         },
         {
           configurable: { thread_id: threadId, user_id: userId },
-          streamMode: 'messages',
+          // 'messages' for answer tokens, 'updates' to read the graded docs for metrics
+          streamMode: ['messages', 'updates'],
           signal: abort.signal,
+          callbacks: trace.callbacks,
+          runName: trace.runName,
         },
       );
 
-      const sendText = (text: string) => res.raw.write(`data: ${JSON.stringify({ text })}\n\n`);
+      const sendText = (text: string) => {
+        trace.markFirstToken();
+        res.raw.write(`data: ${JSON.stringify({ text })}\n\n`);
+      };
 
       // Buffer tokens and emit one event per complete sentence
       let pending = '';
-      for await (const [chunk, meta] of stream) {
-        if (meta.langgraph_node !== 'generate' || !chunk.text) continue;
+      let usage: UsageMetadata | undefined;
+      let docs: Document[] = [];
+      for await (const [mode, payload] of stream) {
+        if (mode === 'updates') {
+          // An update may also be an OverwriteValue wrapper; only a plain array is the docs list
+          const graded = payload.grade?.docs;
+          if (Array.isArray(graded)) docs = graded;
+          continue;
+        }
+        const [chunk, meta] = payload;
+        if (meta.langgraph_node !== 'generate') continue;
+        if (AIMessageChunk.isInstance(chunk) && chunk.usage_metadata) {
+          usage = addUsage(usage, chunk.usage_metadata);
+        }
+        if (!chunk.text) continue;
         const { sentences, rest } = splitCompleteSentences(pending + chunk.text);
         sentences.forEach(sendText);
         pending = rest;
       }
       if (pending) sendText(pending);
+
+      trace.recordAnswer({ docsCount: docs.length, usage });
+      trace.finish('ok');
+      // Sent last: the frontend needs the trace id to submit 👍/👎 feedback
+      res.raw.write(`event: meta\ndata: ${JSON.stringify({ traceId: trace.traceId() })}\n\n`);
       res.raw.write('data: [DONE]\n\n');
     } catch (err) {
       if (abort.signal.aborted) {
+        trace.finish('aborted');
         req.log.info({ threadId }, 'chat stream aborted by client');
       } else {
+        trace.finish('error');
         req.log.error({ err, threadId }, 'chat stream failed');
         res.raw.write(
           `event: error\ndata: ${JSON.stringify({ message: 'Something went wrong, please try again' })}\n\n`,
