@@ -11,7 +11,10 @@
     "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "migrate:create": "db-migrate create",
+    "migrate:up": "db-migrate up",
+    "migrate:down": "db-migrate down"
   },
   "repository": {
     "type": "git",
@@ -43,6 +46,8 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
     "@types/pg": "^8.23.1",
+    "db-migrate": "^1.8.1",
+    "db-migrate-pg": "^1.7.1",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
