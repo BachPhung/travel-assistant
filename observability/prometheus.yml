@@ -1,0 +1,2 @@
+global:
+  scrape_interval: 15s # metrics are pushed in via remote write, so no scrape targets are needed
