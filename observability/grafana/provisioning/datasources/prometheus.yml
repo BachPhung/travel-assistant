@@ -1,0 +1,11 @@
+# Loaded by Grafana on startup, so the data source exists on every fresh container
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus # fixed uid so dashboards can reference it reliably
+    type: prometheus
+    access: proxy # Grafana's backend makes the requests, so the Docker service name resolves
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

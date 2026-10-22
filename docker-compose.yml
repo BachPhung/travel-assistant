@@ -21,7 +21,12 @@ services:
     ports: ["9090:9090"]
   grafana:
     image: grafana/grafana:latest
-    ports: ["3001:3000"]
+    ports: ["${GRAFANA_PORT:-3002}:3000"]
     environment: { GF_SECURITY_ADMIN_PASSWORD: admin }
+    volumes:
+      - grafana-data:/var/lib/grafana # dashboards, users and settings created in the UI
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning
+    depends_on: [prometheus]
 volumes:
   pgdata: {}
+  grafana-data: {}
