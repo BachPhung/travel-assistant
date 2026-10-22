@@ -13,6 +13,16 @@ export const embeddings = new VoyageEmbeddings({
 
 let store: PGVectorStore | undefined;
 
+// Closes the shared pg pool. PGVectorStore keeps one pool client checked out, so pool.end()
+// alone would wait for it forever; store.end() releases that client first.
+export async function closeVectorStore() {
+  if (store) {
+    await store.end();
+  } else {
+    await pool.end();
+  }
+}
+
 export async function getVectorStore() {
   store ??= await PGVectorStore.initialize(embeddings, {
     pool,

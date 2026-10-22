@@ -14,7 +14,10 @@
     "start": "tsx src/server.ts",
     "migrate:create": "db-migrate create",
     "migrate:up": "db-migrate up",
-    "migrate:down": "db-migrate down"
+    "migrate:down": "db-migrate down",
+    "worker": "tsx src/worker.ts",
+    "worker:dev": "tsx watch src/worker.ts",
+    "docs": "scripts/s3-docs.sh"
   },
   "repository": {
     "type": "git",
@@ -29,6 +32,8 @@
   "homepage": "https://github.com/BachPhung/travel-assistant#readme",
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1155.0",
+    "@aws-sdk/client-sqs": "^3.1155.0",
     "@langchain/anthropic": "^1.5.12",
     "@langchain/community": "^1.1.29",
     "@langchain/core": "^1.2.17",
