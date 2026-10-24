@@ -18,7 +18,11 @@
     "worker": "tsx src/worker.ts",
     "worker:dev": "tsx watch src/worker.ts",
     "docs": "scripts/s3-docs.sh",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "infra:up": "scripts/infra.sh up",
+    "infra:down": "scripts/infra.sh down",
+    "infra:deploy": "scripts/infra.sh deploy",
+    "infra:status": "scripts/infra.sh status"
   },
   "repository": {
     "type": "git",

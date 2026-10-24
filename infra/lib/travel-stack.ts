@@ -1,4 +1,4 @@
-import { Stack, type StackProps, Duration, RemovalPolicy, CfnOutput } from 'aws-cdk-lib';
+import { Stack, type StackProps, Duration, RemovalPolicy, CfnOutput, Tags } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
@@ -12,8 +12,13 @@ import * as aps from 'aws-cdk-lib/aws-aps';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
 
+export interface TravelStackProps extends StackProps {
+  /** RDS snapshot to restore the database from; omit to create an empty database */
+  dbSnapshot?: string;
+}
+
 export class TravelStack extends Stack {
-  constructor(scope: Construct, id: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, props: TravelStackProps = {}) {
     super(scope, id, props);
 
     // NAT for the private subnets: a t4g.micro running the fck-nat AMI instead of a managed
@@ -35,22 +40,38 @@ export class TravelStack extends Stack {
     natProvider.connections.allowFrom(ec2.Peer.ipv4(vpc.vpcCidrBlock), ec2.Port.allTraffic());
     vpc.addGatewayEndpoint('S3Endpoint', { service: ec2.GatewayVpcEndpointAwsService.S3 });
 
-    // Database: Postgres 17
-    const db = new rds.DatabaseInstance(this, 'Db', {
-      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_17 }),
+    // Database: Postgres 17. `cdk destroy` leaves a final snapshot (RemovalPolicy.SNAPSHOT);
+    // scripts/infra.sh records it in infra/.db-snapshot and the next deploy restores from it.
+    const dbProps = {
+      // Pinned minor version + no auto minor upgrades: a snapshot newer than the code's version
+      // can't be restored ("cannot downgrade"). Bump this deliberately when upgrading.
+      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_17_9 }),
+      autoMinorVersionUpgrade: false,
       instanceType: ec2.InstanceType.of(
         ec2.InstanceClass.BURSTABLE4_GRAVITON,
         ec2.InstanceSize.MICRO,
       ),
       vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
-      credentials: rds.Credentials.fromGeneratedSecret('app'),
-      databaseName: 'travel',
-      allocatedStorage: 20,
-      storageEncrypted: true,
       multiAz: false,
+      copyTagsToSnapshot: true,
       removalPolicy: RemovalPolicy.SNAPSHOT,
-    });
+    };
+    const db = props.dbSnapshot
+      ? new rds.DatabaseInstanceFromSnapshot(this, 'Db', {
+          ...dbProps,
+          snapshotIdentifier: props.dbSnapshot,
+          // The old secret was deleted with the stack: generate a new one and reset the password
+          credentials: rds.SnapshotCredentials.fromGeneratedSecret('app'),
+        })
+      : new rds.DatabaseInstance(this, 'Db', {
+          ...dbProps,
+          credentials: rds.Credentials.fromGeneratedSecret('app'),
+          databaseName: 'travel',
+          allocatedStorage: 20,
+          storageEncrypted: true, // a restore inherits encryption from the snapshot
+        });
+    Tags.of(db).add('travel-rag:db', 'true'); // copied to final snapshots, used to find and prune them
 
     // ── Ingest: bucket → SQS (+ DLQ)
     const dlq = new sqs.Queue(this, 'IngestDlq', { retentionPeriod: Duration.days(14) });
@@ -61,6 +82,10 @@ export class TravelStack extends Stack {
     const bucket = new s3.Bucket(this, 'Docs', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
+      // Emptied and deleted on `cdk destroy`: the source files live in data/docs, and re-syncing
+      // them after a restore costs nothing because ingest_log (in the restored DB) has their hashes
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
     });
     for (const event of [s3.EventType.OBJECT_CREATED, s3.EventType.OBJECT_REMOVED]) {
       bucket.addEventNotification(event, new s3n.SqsDestination(queue), { suffix: '.md' });
@@ -141,6 +166,14 @@ export class TravelStack extends Stack {
     });
 
     bucket.grantRead(worker.taskDefinition.taskRole);
+
+    // On `cdk destroy`, autoDeleteObjects empties the bucket, which sends ObjectRemoved events to
+    // the queue. A live worker would then delete those documents from the DB BEFORE the final
+    // snapshot. Making the worker depend on the auto-delete resource makes CloudFormation delete
+    // the worker first (dependents are deleted before their dependencies).
+    const autoDeleteObjects = bucket.node.tryFindChild('AutoDeleteObjectsCustomResource');
+    if (!autoDeleteObjects) throw new Error('Docs bucket has no auto-delete custom resource');
+    worker.service.node.addDependency(autoDeleteObjects);
 
     // Allow API and Worker connect to RDS
     db.connections.allowDefaultPortFrom(api.service);

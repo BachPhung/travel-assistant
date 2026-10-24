@@ -7,3 +7,4 @@ dist
 # CDK
 infra/node_modules
 infra/cdk.out
+infra/.db-snapshot
