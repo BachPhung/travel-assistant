@@ -12,7 +12,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROFILE="${DOCS_AWS_PROFILE:-khuevan}"
+PROFILE="${DOCS_AWS_PROFILE:-travel-dev}"
 REGION="${DOCS_AWS_REGION:-eu-north-1}"
 BUCKET="${S3_BUCKET:-travel-docs-dev-bach}"
 PREFIX="${S3_PREFIX:-docs/}"

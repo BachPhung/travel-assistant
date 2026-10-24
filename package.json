@@ -17,7 +17,8 @@
     "migrate:down": "db-migrate down",
     "worker": "tsx src/worker.ts",
     "worker:dev": "tsx watch src/worker.ts",
-    "docs": "scripts/s3-docs.sh"
+    "docs": "scripts/s3-docs.sh",
+    "build": "tsc -p tsconfig.build.json"
   },
   "repository": {
     "type": "git",
@@ -49,6 +50,8 @@
     "@opentelemetry/sdk-metrics": "^2.12.0",
     "@opentelemetry/sdk-node": "^0.223.0",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "db-migrate": "^1.8.1",
+    "db-migrate-pg": "^1.7.1",
     "dotenv": "^18.0.5",
     "fastify": "^5.12.5",
     "langchain": "^1.5.15",
@@ -60,8 +63,6 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
     "@types/pg": "^8.23.1",
-    "db-migrate": "^1.8.1",
-    "db-migrate-pg": "^1.7.1",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",

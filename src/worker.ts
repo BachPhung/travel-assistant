@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { ingestDocument, removeDocument } from './ingest.js';
 import { closeVectorStore } from './vector-store.js';
+import { runMigrations } from './migrate.js';
 
 const QUEUE_URL = z.url().parse(process.env.INGEST_QUEUE_URL);
 const sqs = new SQSClient({});
@@ -83,6 +84,9 @@ async function handle(body: string) {
     console.log(JSON.stringify(await ingestDocument(key, text, { country, city })));
   }
 }
+
+// The worker may start before the API on a fresh database; ingest_log must exist first
+await runMigrations();
 
 while (running) {
   console.log('Start polling');

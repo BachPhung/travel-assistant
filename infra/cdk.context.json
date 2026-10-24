@@ -1,0 +1,8 @@
+{
+  "availability-zones:account=179904150295:region=eu-north-1": [
+    "eu-north-1a",
+    "eu-north-1b",
+    "eu-north-1c"
+  ],
+  "ami:account=179904150295:filters.image-type.0=machine:filters.name.0=fck-nat-al2023-hvm-*-arm64-ebs:filters.state.0=available:owners.0=568608671756:region=eu-north-1": "ami-0899dbf7e367fdbb4"
+}

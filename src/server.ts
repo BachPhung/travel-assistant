@@ -4,6 +4,7 @@ import { pool } from './db.ts';
 import { z } from 'zod';
 import { answer } from './rag.ts';
 import { chatRoutes } from './chat-routes.ts';
+import { runMigrations } from './migrate.ts';
 
 const app = Fastify({
   logger: true,
@@ -43,6 +44,8 @@ app.post('/ask', async (req, _) => {
   return answer(question);
 });
 
+// Schema first: a failed migration throws here and the process exits before serving traffic
+await runMigrations();
 await app.register(chatRoutes);
 
 await app
