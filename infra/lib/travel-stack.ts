@@ -157,6 +157,12 @@ export class TravelStack extends Stack {
       queue,
       minScalingCapacity: 0,
       maxScalingCapacity: 2,
+      // The default steps only scale out at 100+ visible messages, so a scaled-to-zero worker
+      // would never pick up a handful of uploaded docs.
+      scalingSteps: [
+        { upper: 0, change: -1 },
+        { lower: 1, change: +1 },
+      ],
       environment: {
         ...environment,
         SERVICE_NAME: 'travel-worker',
