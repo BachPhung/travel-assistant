@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import { env } from './env.ts';
 import { pool } from './db.ts';
 import { z } from 'zod';
-import { answer } from './rag.ts';
 import { chatRoutes } from './chat-routes.ts';
 import { runMigrations } from './migrate.ts';
 import { authPlugin } from './auth.ts';
@@ -10,6 +9,9 @@ import { limitsPlugin } from './rate-limits.ts';
 
 const app = Fastify({
   logger: true,
+  // Trust only the first hop (the ALB): req.ip is the address it appended to X-Forwarded-For,
+  // not values the client sent itself. Add one hop per extra proxy (e.g. CloudFront).
+  trustProxy: (_address, hop) => hop < 1,
 });
 
 app.setErrorHandler((error, request, reply) => {
@@ -30,20 +32,6 @@ app.get('/health', async (_, reply) => {
   return reply.status(200).send({
     status: 'ok',
   });
-});
-
-app.get('/destinations', async (request, reply) => {
-  const { country } = z.object({ country: z.string().optional() }).parse(request.query);
-  const { rows } = await pool.query(
-    'SELECT id, name, country, best_months FROM destinations WHERE country = $1',
-    [country ?? null],
-  );
-  return reply.status(200).send(rows);
-});
-
-app.post('/ask', async (req, _) => {
-  const { question } = z.object({ question: z.string().min(3).max(1000) }).parse(req.body);
-  return answer(question);
 });
 
 // Schema first: a failed migration throws here and the process exits before serving traffic

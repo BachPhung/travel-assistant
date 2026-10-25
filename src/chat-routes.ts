@@ -12,6 +12,7 @@ import { buildGraph } from './graph.js';
 import { LangfuseClient } from '@langfuse/client';
 import { m } from './telemetry.js';
 import { addUsage, startChatTrace } from './chat-trace.js';
+import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 
 const langfuse = new LangfuseClient();
 
@@ -50,9 +51,23 @@ function splitCompleteSentences(text: string): { sentences: string[]; rest: stri
 export async function chatRoutes(app: FastifyInstance) {
   const graph = await buildGraph();
 
-  app.post('/chat', async (req) => {
+  app.post('/chat', async (req, res) => {
     const { message, threadId } = ChatBody.parse(req.body);
     const userId = req.userId;
+
+    const quota = await consumeDailyQuestion(userId);
+    if (quota !== 'ok') {
+      return res
+        .status(429)
+        .header('Retry-After', secondsUntilUtcMidnight())
+        .send({
+          error: quota,
+          message:
+            quota === 'user_limit'
+              ? "You have reached today's question limit. It resets at 00:00 UTC."
+              : 'The assistant is busy today. Please try again tomorrow.',
+        });
+    }
 
     const trace = startChatTrace({ userId, threadId, route: '/chat' });
 
@@ -101,6 +116,21 @@ export async function chatRoutes(app: FastifyInstance) {
   app.post('/chat/stream', async (req, res) => {
     const { threadId, message } = ChatBody.parse(req.body);
     const userId = req.userId;
+
+    const quota = await consumeDailyQuestion(userId);
+    if (quota !== 'ok') {
+      return res
+        .status(429)
+        .header('Retry-After', secondsUntilUtcMidnight())
+        .send({
+          error: quota,
+          message:
+            quota === 'user_limit'
+              ? "You have reached today's question limit. It resets at 00:00 UTC."
+              : 'The assistant is busy today. Please try again tomorrow.',
+        });
+    }
+
     res.hijack();
     res.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
 

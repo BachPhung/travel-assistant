@@ -13,6 +13,9 @@ const raw = z
     ANTHROPIC_API_KEY: z.string().min(1),
     AUTH_ISSUER: z.url(),
     AUTH_CLIENT_ID: z.string().min(1),
+    // Rate limit config
+    DAILY_QUESTIONS_PER_USER: z.coerce.number().int().positive().default(20),
+    DAILY_QUESTIONS_TOTAL: z.coerce.number().int().positive().default(500),
   })
   .parse(process.env);
 
