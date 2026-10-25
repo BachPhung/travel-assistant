@@ -5,7 +5,8 @@ A retrieval-augmented (RAG) travel assistant. Ask about a city ("What's special 
 - **Agent:** a LangGraph state machine that rewrites the question, searches pgvector, grades the results and retries with broader terms before it answers.
 - **Ingest pipeline:** drop a markdown guide in S3 and it is searchable seconds later (S3 → SQS → worker), idempotent by content hash.
 - **Observability:** every answer is a Langfuse trace; latency, tokens and feedback are OpenTelemetry metrics in Prometheus / Grafana.
-- **AWS:** one CDK stack (VPC, RDS PostgreSQL, ECS Fargate, ALB) that is destroyed between sessions and restored — data included — from an RDS snapshot.
+- **Sign-in and limits:** Google sign-in through Amazon Cognito; every route except `/health` needs a Cognito access token, and each user gets a daily question quota.
+- **AWS:** a CDK stack (VPC, RDS PostgreSQL, ECS Fargate, ALB) that is destroyed between sessions and restored — data included — from an RDS snapshot, plus a long-lived sign-in stack.
 
 ## Architecture
 
@@ -27,14 +28,16 @@ Editor ──► S3 (.md) ──► SQS (+DLQ) ──► worker ──► split,
 | Agent | 5 nodes: `rewrite_query` (Haiku) → `retrieve` (pgvector top 6, ≥ 0.6 similarity) → `grade` (Haiku) → `generate` (Sonnet) → `remember` (Haiku). Loops back to `rewrite_query` once when grading leaves nothing | `src/graph.ts` |
 | Memory | Checkpointer = full conversation per `thread_id`; store = long-term facts per `user_id` (e.g. diet), shared across threads | `src/graph.ts` |
 | API | Zod-validated routes, SSE streaming with sentence buffering, cancellation on disconnect, trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
+| Auth | Verifies Cognito access tokens (issuer, RS256, `token_use`, `client_id`); `userId` is the token's `sub`, and threads are keyed per user | `src/auth.ts` |
+| Limits | Daily question quota per user and in total (`usage_daily`, checked and counted in one statement); per-IP rate limit before auth | `src/quota.ts`, `src/rate-limits.ts` |
 | Ingest | SQS long polling, S3 event parsing, SHA-256 dedup in `ingest_log`, delete-after-success, DLQ after 3 failures | `src/worker.ts`, `src/ingest.ts` |
 | Migrations | db-migrate SQL migrations, applied on API/worker startup behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
 | Telemetry | Langfuse span processor + OTLP metrics; per-request helper shared by both chat routes | `src/telemetry.ts`, `src/chat-trace.ts` |
-| Infra | CDK stack and the daily up/down script | `infra/`, `scripts/infra.sh` |
+| Infra | CDK stacks (`TravelAuth`, `TravelRagDev`) and the daily up/down script | `infra/`, `scripts/infra.sh` |
 
 ## Run locally
 
-Requirements: Node 22, Docker, an Anthropic API key, a Voyage AI API key. Langfuse and AWS are optional for local chat.
+Requirements: Node 22, Docker, an Anthropic API key, a Voyage AI API key, and the deployed `TravelAuth` stack (the API verifies Cognito tokens even locally). Langfuse is optional.
 
 ```bash
 cp .env.example .env            # then fill in the values (see Environment variables)
@@ -45,15 +48,33 @@ npx tsx scripts/ingest.ts       # loads data/docs into pgvector (local shortcut,
 npm run dev                     # API on http://localhost:3000
 ```
 
-Try it:
+Try it. Until there is a frontend, get an access token by hand (it is valid for 1 hour):
 
-```bash
-curl -s -X POST localhost:3000/chat -H 'Content-Type: application/json' \
-  -d '{"userId":"me","threadId":"t1","message":"What is special about saunas in Tampere?"}'
+1. Open the sign-in URL and sign in with Google. The browser then lands on `http://localhost:8765/callback?code=…`, which fails to load; that is expected. Copy the `code` value (valid for 5 minutes, single use).
 
-curl -N -X POST localhost:3000/chat/stream -H 'Content-Type: application/json' \
-  -d '{"userId":"me","threadId":"t1","message":"Plan 2 days there"}'
-```
+   ```
+   https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/authorize?response_type=code&client_id=3ln2vmk2pehnuo8459r6phpq81&redirect_uri=http://localhost:8765/callback&scope=openid+email&identity_provider=Google
+   ```
+
+2. Exchange it for tokens and call the API:
+
+   ```bash
+   CODE='<paste>'
+   ACCESS=$(curl -s -X POST https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/token \
+     -H 'Content-Type: application/x-www-form-urlencoded' \
+     -d grant_type=authorization_code -d client_id=3ln2vmk2pehnuo8459r6phpq81 \
+     -d "code=$CODE" -d redirect_uri=http://localhost:8765/callback \
+     | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+
+   curl -s -X POST localhost:3000/chat -H "Authorization: Bearer $ACCESS" \
+     -H 'Content-Type: application/json' \
+     -d '{"threadId":"t1","message":"What is special about saunas in Tampere?"}'
+
+   curl -N -X POST localhost:3000/chat/stream -H "Authorization: Bearer $ACCESS" \
+     -H 'Content-Type: application/json' -d '{"threadId":"t1","message":"Plan 2 days there"}'
+   ```
+
+Use the access token, not the ID token: the API rejects ID tokens.
 
 | Local service | URL |
 |---|---|
@@ -66,13 +87,15 @@ To test the S3 → SQS → worker path locally, set the AWS variables, run `npm 
 
 ## API
 
+Every route except `/health` needs `Authorization: Bearer <Cognito access token>`; the user is the token's `sub`, so the body has no user id. Errors: `401` (missing or invalid token), `400` (validation), `429` (rate limit, or the daily quota with `Retry-After` until 00:00 UTC and `error: "user_limit"` or `"global_limit"`).
+
 | Method | Route | Body / params | Returns |
 |---|---|---|---|
 | `GET` | `/health` | — | `{"status":"ok"}` after `SELECT 1` |
-| `POST` | `/chat` | `{ userId, threadId, message }` (message ≤ 2000 chars) | `{ answer, sources, traceId }` |
+| `POST` | `/chat` | `{ threadId, message }` (message ≤ 2000 chars); counts one question | `{ answer, sources, traceId }` |
 | `POST` | `/chat/stream` | same as `/chat` | SSE: `data: {"text": "<sentence>"}` …, `event: meta` with `traceId`, `data: [DONE]`; `event: error` on failure |
 | `POST` | `/feedback` | `{ traceId, value: 0 \| 1, comment? }` | `204`; scores the Langfuse trace |
-| `GET` | `/thread/:threadId` | — | `[{ role, text }]` conversation history |
+| `GET` | `/thread/:threadId` | — | `[{ role, text }]` history of the caller's own thread |
 
 ## Environment variables
 
@@ -81,6 +104,10 @@ To test the S3 → SQS → worker path locally, set the AWS variables, run `npm 
 | `DATABASE_URL` | local | Postgres URL. On AWS it is built from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` |
 | `ANTHROPIC_API_KEY` | yes | Claude |
 | `VOYAGE_API_KEY` | yes | Embeddings (`voyage-3.5`) |
+| `AUTH_ISSUER` | yes | Cognito user pool issuer, the `TravelAuth.Issuer` output |
+| `AUTH_CLIENT_ID` | yes | Cognito app client id, the `TravelAuth.ClientId` output |
+| `DAILY_QUESTIONS_PER_USER` | no | Questions per user per UTC day, default `20` |
+| `DAILY_QUESTIONS_TOTAL` | no | Questions across all users per UTC day, default `500` |
 | `ANTHROPIC_MODEL` | no | Overrides the model of **both** LLMs (default Sonnet for answers, Haiku for internal steps) |
 | `PORT` | no | API port, default `3000` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | for tracing | Langfuse Cloud project. No quotes around values: `docker --env-file` keeps them literally |
@@ -98,19 +125,29 @@ Guides live in `data/docs/` as `country_city.md` (e.g. `finland_tampere.md`). Th
 
 ## Deploy to AWS
 
-The CDK app in `infra/` deploys one stack, `TravelRagDev`, to `eu-north-1`:
+The CDK app in `infra/` has two stacks in `eu-north-1`:
+
+**`TravelAuth`** (deployed once, never destroyed): a Cognito user pool (Lite plan, Google as the only identity provider), its hosted sign-in domain and a public app client (authorization code + PKCE). Users' `sub` belongs to this pool, and threads and memory in RDS are keyed by it, so recreating the pool would orphan everyone's data; it is retained even if the stack is deleted.
+
+**`TravelRagDev`** (created and destroyed by `infra:up` / `infra:down`):
 
 - VPC across 2 AZs; NAT through a `t4g.micro` [fck-nat](https://github.com/AndrewGuenther/fck-nat) instance instead of a NAT Gateway (dev cost)
 - RDS PostgreSQL 17.9 (`db.t4g.micro`) in private subnets
 - API on ECS Fargate behind an ALB; worker on Fargate scaled by queue depth (0 when idle)
 - S3 docs bucket → SQS (+ DLQ); ADOT sidecar → Amazon Managed Prometheus
 - App secrets from Secrets Manager (`travel/app`), DB password generated by RDS
+- `AUTH_ISSUER` and `AUTH_CLIENT_ID` imported from `TravelAuth`
 
 ![AWS architecture](docs/architecture/aws-architecture.drawio.png)
 
 Flows, service list and design decisions: [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md). The diagram source is [`aws-architecture.drawio`](docs/architecture/aws-architecture.drawio); the PNG embeds it too, so either opens for editing in draw.io.
 
-One-time setup: `aws login --profile travel-dev`, `cd infra && npx cdk bootstrap`, and create the `travel/app` secret with `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`.
+One-time setup:
+
+1. `aws login --profile travel-dev`, then `cd infra && npx cdk bootstrap`.
+2. In Google Cloud (Google Auth Platform), create a **Web application** OAuth client with redirect URI `https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/idpresponse`, scopes `openid` and `email`.
+3. Create the `travel/app` secret with `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+4. Deploy sign-in once: `cd infra && AWS_PROFILE=travel-dev npx cdk deploy TravelAuth`.
 
 ### Daily cycle
 
@@ -152,8 +189,10 @@ Dockerfile      multi-stage production image (one image for API and worker)
 
 ## Known limitations
 
-- No authentication: `userId` comes from the request body and any `threadId` can be read.
-- No rate limiting; a provider 429 (Voyage free tier: 3 requests/minute) surfaces as a 500.
+- Sign-in is Google only, and there is no frontend yet: tokens are obtained by hand (see Run locally).
+- The API is plain HTTP behind the ALB; there is no domain or TLS certificate yet.
+- No tool yet to export or delete one user's data (threads, memory, Langfuse traces); requests are handled by hand.
+- An upstream provider 429 (Anthropic, Voyage) surfaces as a 500.
 - No automated tests or evaluation set yet.
 - `MIN_SCORE = 0.6` and `k = 6` are untuned defaults.
 - The guides in `data/docs` are mock content for development; prices and schedules are illustrative.
