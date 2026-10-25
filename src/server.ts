@@ -6,6 +6,9 @@ import { chatRoutes } from './chat-routes.ts';
 import { runMigrations } from './migrate.ts';
 import { authPlugin } from './auth.ts';
 import { limitsPlugin } from './rate-limits.ts';
+import { onShutdown } from './shutdown.ts';
+import { closeVectorStore } from './vector-store.ts';
+import { shutdownTelemetry } from './telemetry.ts';
 
 const app = Fastify({
   logger: true,
@@ -33,6 +36,15 @@ app.get('/health', async (_, reply) => {
     status: 'ok',
   });
 });
+
+// Order matters: stop taking requests and let in-flight ones finish (this also runs the onClose
+// hooks, e.g. the graph's store pool), then close the shared DB pool, then flush telemetry last so
+// the final requests' traces are included
+onShutdown(async () => {
+  await app.close();
+  await closeVectorStore();
+  await shutdownTelemetry();
+}, app.log);
 
 // Schema first: a failed migration throws here and the process exits before serving traffic
 await runMigrations();

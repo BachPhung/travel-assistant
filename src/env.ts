@@ -16,6 +16,12 @@ const raw = z
     // Rate limit config
     DAILY_QUESTIONS_PER_USER: z.coerce.number().int().positive().default(20),
     DAILY_QUESTIONS_TOTAL: z.coerce.number().int().positive().default(500),
+
+    // Pool connection
+    PG_POOL_MAX: z.coerce.number().int().positive().default(8),
+
+    // Upper bound for one chat request (the whole graph run)
+    CHAT_TIMEOUT_MS: z.coerce.number().int().positive().default(90_000),
   })
   .parse(process.env);
 

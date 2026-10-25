@@ -150,6 +150,10 @@ export class TravelStack extends Stack {
     });
 
     api.targetGroup.configureHealthCheck({ path: '/health' });
+    // How long the ALB keeps a deregistering task's in-flight requests before cutting them off.
+    // Longer than the app's 90s CHAT_TIMEOUT_MS, much shorter than the 300s default that held up
+    // every rolling deploy; the app itself also drains on SIGTERM (src/shutdown.ts).
+    api.targetGroup.setAttribute('deregistration_delay.timeout_seconds', '100');
     api.service
       .autoScaleTaskCount({ minCapacity: 1, maxCapacity: 4 })
       .scaleOnCpuUtilization('Cpu', { targetUtilizationPercent: 60 });

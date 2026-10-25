@@ -13,6 +13,9 @@ import { LangfuseClient } from '@langfuse/client';
 import { m } from './telemetry.js';
 import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
+import { env } from './env.js';
+
+const REQUEST_TIMEOUT_MS = env.CHAT_TIMEOUT_MS; // whole graph: rewrite, retrieve, grade, generate, remember
 
 const langfuse = new LangfuseClient();
 
@@ -49,7 +52,13 @@ function splitCompleteSentences(text: string): { sentences: string[]; rest: stri
 }
 
 export async function chatRoutes(app: FastifyInstance) {
-  const graph = await buildGraph();
+  const { graph, close: closeGraph } = await buildGraph();
+
+  // app.close() runs this after in-flight requests finish
+  app.addHook('onClose', async () => {
+    await closeGraph();
+    await langfuse.flush(); // queued 👍/👎 scores
+  });
 
   app.post('/chat', async (req, res) => {
     const { message, threadId } = ChatBody.parse(req.body);
@@ -78,6 +87,7 @@ export async function chatRoutes(app: FastifyInstance) {
           configurable: { thread_id: checkpointThreadId(userId, threadId), user_id: userId },
           callbacks: trace.callbacks,
           runName: trace.runName,
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         },
       );
 
@@ -94,6 +104,13 @@ export async function chatRoutes(app: FastifyInstance) {
         traceId: trace.traceId(), // frontend sends it back when the user clicks 👍/👎
       };
     } catch (err) {
+      if (err instanceof Error && err.name === 'TimeoutError') {
+        trace.finish('timeout');
+        req.log.warn({ threadId, timeoutMs: REQUEST_TIMEOUT_MS }, 'chat timed out');
+        return res
+          .status(504)
+          .send({ error: 'timeout', message: 'This is taking too long, please try again' });
+      }
       trace.finish('error');
       throw err;
     }
@@ -150,7 +167,7 @@ export async function chatRoutes(app: FastifyInstance) {
           configurable: { thread_id: checkpointThreadId(userId, threadId), user_id: userId },
           // 'messages' for answer tokens, 'updates' to read the graded docs for metrics
           streamMode: ['messages', 'updates'],
-          signal: abort.signal,
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
           callbacks: trace.callbacks,
           runName: trace.runName,
         },
@@ -190,7 +207,13 @@ export async function chatRoutes(app: FastifyInstance) {
       res.raw.write(`event: meta\ndata: ${JSON.stringify({ traceId: trace.traceId() })}\n\n`);
       res.raw.write('data: [DONE]\n\n');
     } catch (err) {
-      if (abort.signal.aborted) {
+      if (err instanceof Error && err.name === 'TimeoutError') {
+        trace.finish('timeout');
+        req.log.warn({ threadId, timeoutMs: REQUEST_TIMEOUT_MS }, 'chat stream timed out');
+        res.raw.write(
+          `event: error\ndata: ${JSON.stringify({ message: 'This is taking too long, please try again' })}\n\n`,
+        );
+      } else if (abort.signal.aborted) {
         trace.finish('aborted');
         req.log.info({ threadId }, 'chat stream aborted by client');
       } else {

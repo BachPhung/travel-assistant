@@ -30,6 +30,8 @@ Editor ──► S3 (.md) ──► SQS (+DLQ) ──► worker ──► split,
 | API | Zod-validated routes, SSE streaming with sentence buffering, cancellation on disconnect, trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
 | Auth | Verifies Cognito access tokens (issuer, RS256, `token_use`, `client_id`); `userId` is the token's `sub`, and threads are keyed per user | `src/auth.ts` |
 | Limits | Daily question quota per user and in total (`usage_daily`, checked and counted in one statement); per-IP rate limit before auth | `src/quota.ts`, `src/rate-limits.ts` |
+| Resilience | Timeouts on every model, embedding and DB call plus a whole-request bound; Haiku fallback for the answer; answers "search unavailable" instead of failing when retrieval errors; one shared DB pool per process | `src/llm.ts`, `src/db.ts`, `src/graph.ts` |
+| Shutdown | On SIGTERM/SIGINT: stop taking requests, finish in-flight ones, close pools, flush telemetry, exit (25s deadline, ECS kills at 30s). The worker cancels its long poll and finishes the batch | `src/shutdown.ts`, `src/server.ts`, `src/worker.ts` |
 | Ingest | SQS long polling, S3 event parsing, SHA-256 dedup in `ingest_log`, delete-after-success, DLQ after 3 failures | `src/worker.ts`, `src/ingest.ts` |
 | Migrations | db-migrate SQL migrations, applied on API/worker startup behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
 | Telemetry | Langfuse span processor + OTLP metrics; per-request helper shared by both chat routes | `src/telemetry.ts`, `src/chat-trace.ts` |
@@ -108,7 +110,10 @@ Every route except `/health` needs `Authorization: Bearer <Cognito access token>
 | `AUTH_CLIENT_ID` | yes | Cognito app client id, the `TravelAuth.ClientId` output |
 | `DAILY_QUESTIONS_PER_USER` | no | Questions per user per UTC day, default `20` |
 | `DAILY_QUESTIONS_TOTAL` | no | Questions across all users per UTC day, default `500` |
-| `ANTHROPIC_MODEL` | no | Overrides the model of **both** LLMs (default Sonnet for answers, Haiku for internal steps) |
+| `ANTHROPIC_MODEL` | no | Model for the answer (`generate`), default Sonnet. If it fails after a retry, Haiku answers instead |
+| `ANTHROPIC_FAST_MODEL` | no | Model for the internal steps (rewrite, grade, remember), default Haiku |
+| `CHAT_TIMEOUT_MS` | no | Upper bound for one chat request (the whole graph), default `90000`. Over it: `504` on `/chat`, `event: error` on `/chat/stream` |
+| `PG_POOL_MAX` | no | Connections in the shared Postgres pool per process, default `8` (the LangGraph store adds 2) |
 | `PORT` | no | API port, default `3000` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | for tracing | Langfuse Cloud project. No quotes around values: `docker --env-file` keeps them literally |
 | `OTEL_COLLECTOR_URL` | no | OTLP endpoint, default `http://localhost:4318` |
@@ -183,6 +188,7 @@ Dockerfile      multi-stage production image (one image for API and worker)
 | `npm run worker` / `worker:dev` | Ingest worker |
 | `npm run build` | Compile to `dist/` for the production image |
 | `npm run typecheck` / `lint` / `format` | Quality checks |
+| `scripts/test-resilience.sh` | Starts throwaway servers to check timeout (504), model fallback, search outage, DB connections per process and graceful shutdown. Needs local Postgres and an access token (`ACCESS=…`); asks ~5 real questions |
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
 | `npm run docs` | S3 document TUI (login, upload, sync, list, delete) |
 | `npm run infra:up` / `infra:deploy` / `infra:down` / `infra:status` | AWS cycle |
@@ -192,7 +198,8 @@ Dockerfile      multi-stage production image (one image for API and worker)
 - Sign-in is Google only, and there is no frontend yet: tokens are obtained by hand (see Run locally).
 - The API is plain HTTP behind the ALB; there is no domain or TLS certificate yet.
 - No tool yet to export or delete one user's data (threads, memory, Langfuse traces); requests are handled by hand.
-- An upstream provider 429 (Anthropic, Voyage) surfaces as a 500.
-- No automated tests or evaluation set yet.
+- An upstream Voyage 429 makes retrieval fail, so the answer says search is unavailable; a 429 from both Claude models surfaces as a 500.
+- If the answer model fails mid-stream, the fallback's answer follows the partial one on `/chat/stream`.
+- No unit tests or retrieval evaluation set yet; `scripts/test-resilience.sh` is the only automated check.
 - `MIN_SCORE = 0.6` and `k = 6` are untuned defaults.
 - The guides in `data/docs` are mock content for development; prices and schedules are illustrative.

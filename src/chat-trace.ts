@@ -3,7 +3,7 @@ import type { UsageMetadata } from '@langchain/core/messages';
 import { m } from './telemetry.js';
 
 export type ChatRoute = '/chat' | '/chat/stream';
-export type ChatStatus = 'ok' | 'error' | 'aborted';
+export type ChatStatus = 'ok' | 'error' | 'aborted' | 'timeout';
 
 const RUN_NAMES: Record<ChatRoute, string> = {
   '/chat': 'travel-chat',

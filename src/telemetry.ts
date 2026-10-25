@@ -22,10 +22,9 @@ export const sdk = new NodeSDK({
 });
 sdk.start();
 
-// Flush buffered telemetry before the process exits
-process.on('SIGTERM', () => {
-  void sdk.shutdown();
-});
+// Flushes buffered spans and metrics. Called by the server's shutdown (see shutdown.ts); a SIGTERM
+// handler here would stop Node from exiting on SIGTERM.
+export const shutdownTelemetry = () => sdk.shutdown();
 
 const meter = metrics.getMeter('travel-rag');
 export const m = {

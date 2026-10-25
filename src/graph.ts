@@ -14,12 +14,14 @@ import { z } from 'zod';
 import { env } from './env.js';
 import { llm, fastLlm } from './llm.js';
 import { retrieve } from './rag.js';
+import { pool, POOL_TIMEOUTS } from './db.js';
 
 export const RagState = Annotation.Root({
   ...MessagesAnnotation.spec,
   query: Annotation<string>,
   docs: Annotation<Document[]>({ reducer: (_old, next) => next, default: () => [] }),
   attempts: Annotation<number>({ reducer: (_old, next) => next, default: () => 0 }),
+  retrievalFailed: Annotation<boolean>({ reducer: (_old, next) => next, default: () => false }),
 });
 
 type State = typeof RagState.State;
@@ -81,11 +83,17 @@ async function rewriteQuery(state: State): Promise<StateUpdate> {
   };
 }
 
-async function retrieveDocs(state: State): Promise<StateUpdate> {
-  const hits = await retrieve(state.query, 6);
-  return {
-    docs: hits.map((h) => h.doc),
-  };
+async function retrieveDocs(state: State, config: LangGraphRunnableConfig): Promise<StateUpdate> {
+  try {
+    const hits = await retrieve(state.query, 6);
+    return { docs: hits.map((h) => h.doc), retrievalFailed: false };
+  } catch (err) {
+    // The request timed out or the client left: stop, this is not a search outage
+    if (config.signal?.aborted) throw err;
+    // Answer without sources rather than failing the whole request; the trace keeps the error
+    console.error('retrieve failed', err);
+    return { docs: [], retrievalFailed: true };
+  }
 }
 
 async function gradeDocs(state: State): Promise<StateUpdate> {
@@ -126,11 +134,13 @@ async function generate(state: State, config: LangGraphRunnableConfig): Promise<
 
   const userFacts = memories.map((m) => `- ${m.value.fact}`).join('\n') || `(Don't have)`;
 
-  const context = state.docs.length
-    ? state.docs
-        .map((d) => `<doc source="${d.metadata.source}">\n${d.pageContent}\n</doc>`)
-        .join('\n')
-    : `(Don't have)`;
+  const context = state.retrievalFailed
+    ? '(Document search is temporarily unavailable. Tell the user you cannot look up the travel guides right now and to try again shortly. Do not answer from general knowledge.)'
+    : state.docs.length
+      ? state.docs
+          .map((d) => `<doc source="${d.metadata.source}">\n${d.pageContent}\n</doc>`)
+          .join('\n')
+      : `(Don't have)`;
 
   const res = await llm.invoke([
     new SystemMessage(
@@ -175,16 +185,19 @@ async function rememeber(state: State, config: LangGraphRunnableConfig): Promise
 }
 
 const afterGrade = (s: State) =>
-  s.docs.length === 0 && s.attempts < 2 ? 'rewrite_query' : 'generate';
+  // A failed search would fail again: only retry when the search worked but found nothing
+  !s.retrievalFailed && s.docs.length === 0 && s.attempts < 2 ? 'rewrite_query' : 'generate';
 
 export async function buildGraph() {
-  const checkpointer = PostgresSaver.fromConnString(env.DATABASE_URL);
+  const checkpointer = new PostgresSaver(pool);
   await checkpointer.setup();
 
-  const store = PostgresStore.fromConnString(env.DATABASE_URL);
+  const store = new PostgresStore({
+    connectionOptions: { connectionString: env.DATABASE_URL, max: 2, ...POOL_TIMEOUTS },
+  });
   await store.setup();
 
-  return new StateGraph(RagState)
+  const graph = new StateGraph(RagState)
     .addNode('rewrite_query', rewriteQuery)
     .addNode('retrieve', retrieveDocs)
     .addNode('grade', gradeDocs)
@@ -197,4 +210,7 @@ export async function buildGraph() {
     .addEdge('generate', 'remember')
     .addEdge('remember', END)
     .compile({ checkpointer, store });
+
+  // The checkpointer uses the shared app pool (closed by its owner); the store has its own pool
+  return { graph, close: () => store.stop() };
 }

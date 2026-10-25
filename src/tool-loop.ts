@@ -4,10 +4,10 @@ import {
   SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
-import { llm } from './llm.ts';
+import { answerModel } from './llm.ts';
 import { tools, toolsByName } from './tools/tools.ts';
 
-const llmWithTools = llm.bindTools(tools);
+const llmWithTools = answerModel.bindTools(tools);
 
 const message: BaseMessage[] = [
   new SystemMessage(
