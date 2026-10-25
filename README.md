@@ -1,0 +1,154 @@
+# Travel Assistant
+
+A retrieval-augmented (RAG) travel assistant. Ask about a city ("What's special about saunas in Tampere?") and it answers from a curated set of travel guides, in your language, with sources — and remembers the conversation and facts about you across chats.
+
+- **Agent:** a LangGraph state machine that rewrites the question, searches pgvector, grades the results and retries with broader terms before it answers.
+- **Ingest pipeline:** drop a markdown guide in S3 and it is searchable seconds later (S3 → SQS → worker), idempotent by content hash.
+- **Observability:** every answer is a Langfuse trace; latency, tokens and feedback are OpenTelemetry metrics in Prometheus / Grafana.
+- **AWS:** one CDK stack (VPC, RDS PostgreSQL, ECS Fargate, ALB) that is destroyed between sessions and restored — data included — from an RDS snapshot.
+
+## Architecture
+
+```
+Client ──► Fastify API ──► LangGraph agent ─────────────► Anthropic (Sonnet, Haiku)
+             │  /chat         rewrite_query → retrieve → grade ─┐   Voyage (embeddings)
+             │  /chat/stream       ▲                            │
+             │  /feedback          └── nothing relevant, retry ─┘
+             │  /thread/:id   generate → remember
+             ▼                        │
+      Langfuse traces          PostgreSQL + pgvector
+      OTel metrics ──► Collector ──► Prometheus ──► Grafana
+                                      ▲
+Editor ──► S3 (.md) ──► SQS (+DLQ) ──► worker ──► split, embed, upsert
+```
+
+| Piece | What it does | Code |
+|---|---|---|
+| Agent | 5 nodes: `rewrite_query` (Haiku) → `retrieve` (pgvector top 6, ≥ 0.6 similarity) → `grade` (Haiku) → `generate` (Sonnet) → `remember` (Haiku). Loops back to `rewrite_query` once when grading leaves nothing | `src/graph.ts` |
+| Memory | Checkpointer = full conversation per `thread_id`; store = long-term facts per `user_id` (e.g. diet), shared across threads | `src/graph.ts` |
+| API | Zod-validated routes, SSE streaming with sentence buffering, cancellation on disconnect, trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
+| Ingest | SQS long polling, S3 event parsing, SHA-256 dedup in `ingest_log`, delete-after-success, DLQ after 3 failures | `src/worker.ts`, `src/ingest.ts` |
+| Migrations | db-migrate SQL migrations, applied on API/worker startup behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
+| Telemetry | Langfuse span processor + OTLP metrics; per-request helper shared by both chat routes | `src/telemetry.ts`, `src/chat-trace.ts` |
+| Infra | CDK stack and the daily up/down script | `infra/`, `scripts/infra.sh` |
+
+## Run locally
+
+Requirements: Node 22, Docker, an Anthropic API key, a Voyage AI API key. Langfuse and AWS are optional for local chat.
+
+```bash
+cp .env.example .env            # then fill in the values (see Environment variables)
+docker compose up -d            # Postgres+pgvector, OTel Collector, Prometheus, Grafana
+npm install
+npm run migrate:up              # creates ingest_log (the app also migrates on startup)
+npx tsx scripts/ingest.ts       # loads data/docs into pgvector (local shortcut, no S3 needed)
+npm run dev                     # API on http://localhost:3000
+```
+
+Try it:
+
+```bash
+curl -s -X POST localhost:3000/chat -H 'Content-Type: application/json' \
+  -d '{"userId":"me","threadId":"t1","message":"What is special about saunas in Tampere?"}'
+
+curl -N -X POST localhost:3000/chat/stream -H 'Content-Type: application/json' \
+  -d '{"userId":"me","threadId":"t1","message":"Plan 2 days there"}'
+```
+
+| Local service | URL |
+|---|---|
+| API | http://localhost:3000 |
+| Grafana (admin / admin, Prometheus data source provisioned) | http://localhost:3002 (override with `GRAFANA_PORT`) |
+| Prometheus | http://localhost:9090 |
+| Postgres | localhost:5430 (`postgres` / `postgres`, database `travel`) |
+
+To test the S3 → SQS → worker path locally, set the AWS variables, run `npm run worker`, and upload with `npm run docs`.
+
+## API
+
+| Method | Route | Body / params | Returns |
+|---|---|---|---|
+| `GET` | `/health` | — | `{"status":"ok"}` after `SELECT 1` |
+| `POST` | `/chat` | `{ userId, threadId, message }` (message ≤ 2000 chars) | `{ answer, sources, traceId }` |
+| `POST` | `/chat/stream` | same as `/chat` | SSE: `data: {"text": "<sentence>"}` …, `event: meta` with `traceId`, `data: [DONE]`; `event: error` on failure |
+| `POST` | `/feedback` | `{ traceId, value: 0 \| 1, comment? }` | `204`; scores the Langfuse trace |
+| `GET` | `/thread/:threadId` | — | `[{ role, text }]` conversation history |
+
+## Environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | local | Postgres URL. On AWS it is built from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` |
+| `ANTHROPIC_API_KEY` | yes | Claude |
+| `VOYAGE_API_KEY` | yes | Embeddings (`voyage-3.5`) |
+| `ANTHROPIC_MODEL` | no | Overrides the model of **both** LLMs (default Sonnet for answers, Haiku for internal steps) |
+| `PORT` | no | API port, default `3000` |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | for tracing | Langfuse Cloud project. No quotes around values: `docker --env-file` keeps them literally |
+| `OTEL_COLLECTOR_URL` | no | OTLP endpoint, default `http://localhost:4318` |
+| `SERVICE_NAME` | no | `service.name` resource attribute |
+| `AWS_PROFILE`, `AWS_REGION` | worker | AWS credentials for the local worker |
+| `INGEST_QUEUE_URL` | worker | SQS queue the worker polls |
+
+## Adding travel guides
+
+Guides live in `data/docs/` as `country_city.md` (e.g. `finland_tampere.md`). The file name sets the `country` and `city` metadata and the first `# ` heading is prefixed to every chunk, so a chunk keeps its city when it is retrieved on its own. Write each `##` section so it stands alone (mention the city, no "see above"); chunks are ~800 characters.
+
+- Local: `npx tsx scripts/ingest.ts`
+- S3 (local worker or AWS): `npm run docs` → *Upload files* or *Sync*. Re-uploading an unchanged file is skipped by its hash.
+
+## Deploy to AWS
+
+The CDK app in `infra/` deploys one stack, `TravelRagDev`, to `eu-north-1`:
+
+- VPC across 2 AZs; NAT through a `t4g.micro` [fck-nat](https://github.com/AndrewGuenther/fck-nat) instance instead of a NAT Gateway (dev cost)
+- RDS PostgreSQL 17.9 (`db.t4g.micro`) in private subnets
+- API on ECS Fargate behind an ALB; worker on Fargate scaled by queue depth (0 when idle)
+- S3 docs bucket → SQS (+ DLQ); ADOT sidecar → Amazon Managed Prometheus
+- App secrets from Secrets Manager (`travel/app`), DB password generated by RDS
+
+One-time setup: `aws login --profile travel-dev`, `cd infra && npx cdk bootstrap`, and create the `travel/app` secret with `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`.
+
+### Daily cycle
+
+Hourly-billed resources (NAT, ALB, RDS, Fargate) only exist while you work:
+
+| Command | What it does |
+|---|---|
+| `npm run infra:up` | Deploys the stack, restoring RDS from the snapshot in `infra/.db-snapshot` (or creating an empty DB), then syncs `data/docs` to the new bucket. ~15 min |
+| `npm run infra:deploy` | Ships a code change to the running stack. Refuses if `cdk diff` shows the database would be replaced, and fails closed if the diff itself fails |
+| `npm run infra:down` | `cdk destroy`; RDS leaves a final snapshot, which is recorded, tagged, and older ones pruned (keeps 2) |
+| `npm run infra:status` | Stack state and kept snapshots |
+
+Use `npm run infra:deploy` rather than `npx cdk deploy` on a running stack: a missing or different `.db-snapshot` would make CloudFormation replace the database with an empty one, and only the script checks for that.
+
+## Project layout
+
+```
+src/            API, agent, worker, ingest, telemetry
+migrations/     db-migrate SQL migrations
+data/docs/      travel guides (the knowledge base)
+infra/          CDK app (bin/app.ts, lib/travel-stack.ts)
+scripts/        infra.sh (AWS cycle), s3-docs.sh (S3 TUI), ingest.ts (local ingest)
+observability/  OTel Collector, Prometheus and Grafana provisioning
+Dockerfile      multi-stage production image (one image for API and worker)
+```
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` / `npm start` | API with / without watch |
+| `npm run worker` / `worker:dev` | Ingest worker |
+| `npm run build` | Compile to `dist/` for the production image |
+| `npm run typecheck` / `lint` / `format` | Quality checks |
+| `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
+| `npm run docs` | S3 document TUI (login, upload, sync, list, delete) |
+| `npm run infra:up` / `infra:deploy` / `infra:down` / `infra:status` | AWS cycle |
+
+## Known limitations
+
+- No authentication: `userId` comes from the request body and any `threadId` can be read.
+- No rate limiting; a provider 429 (Voyage free tier: 3 requests/minute) surfaces as a 500.
+- No automated tests or evaluation set yet.
+- `MIN_SCORE = 0.6` and `k = 6` are untuned defaults.
+- The guides in `data/docs` are mock content for development; prices and schedules are illustrative.
