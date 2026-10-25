@@ -20,4 +20,5 @@ const auth = new AuthStack(app, 'TravelAuth', { env });
 new TravelStack(app, 'TravelRagDev', {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
   dbSnapshot,
+  auth: { issuer: auth.userPool.userPoolProviderUrl, clientId: auth.client.userPoolClientId },
 });

@@ -15,10 +15,12 @@ import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
 export interface TravelStackProps extends StackProps {
   /** RDS snapshot to restore the database from; omit to create an empty database */
   dbSnapshot?: string;
+  /** Sign-in from the long-lived TravelAuth stack */
+  auth: { issuer: string; clientId: string };
 }
 
 export class TravelStack extends Stack {
-  constructor(scope: Construct, id: string, props: TravelStackProps = {}) {
+  constructor(scope: Construct, id: string, props: TravelStackProps) {
     super(scope, id, props);
 
     // NAT for the private subnets: a t4g.micro running the fck-nat AMI instead of a managed
@@ -35,7 +37,11 @@ export class TravelStack extends Stack {
     });
 
     // Subnet public for ALB + NAT instance, private for ECS + RDS
-    const vpc = new ec2.Vpc(this, 'Vpc', { maxAzs: 2, natGateways: 1, natGatewayProvider: natProvider });
+    const vpc = new ec2.Vpc(this, 'Vpc', {
+      maxAzs: 2,
+      natGateways: 1,
+      natGatewayProvider: natProvider,
+    });
     // The NAT instance only forwards traffic it is allowed to receive: everything from inside the VPC
     natProvider.connections.allowFrom(ec2.Peer.ipv4(vpc.vpcCidrBlock), ec2.Port.allTraffic());
     vpc.addGatewayEndpoint('S3Endpoint', { service: ec2.GatewayVpcEndpointAwsService.S3 });
@@ -111,6 +117,8 @@ export class TravelStack extends Stack {
       PGDATABASE: 'travel',
       LANGFUSE_BASE_URL: 'https://cloud.langfuse.com',
       OTEL_COLLECTOR_URL: 'http://localhost:4318',
+      AUTH_ISSUER: props.auth.issuer,
+      AUTH_CLIENT_ID: props.auth.clientId,
     };
 
     const image = ecs.ContainerImage.fromAsset('..', {
