@@ -1,0 +1,41 @@
+{"question": "What's the cheapest way to get from Sydney Airport into the CBD?", "source": "australia_sydney.md", "kind": "named"}
+{"question": "How long does the coastal walk from Bondi to Coogee take?", "source": "australia_sydney.md", "kind": "landmark"}
+{"question": "How long is the train ride to Katoomba for the Blue Mountains?", "source": "australia_sydney.md", "kind": "detail"}
+{"question": "Đi xông hơi công cộng ở Tampere hết bao nhiêu tiền?", "source": "finland_tampere.md", "kind": "vi"}
+{"question": "Which days is the old public sauna in Pispala open?", "source": "finland_tampere.md", "kind": "landmark"}
+{"question": "Is the Moomin Museum closed on Mondays?", "source": "finland_tampere.md", "kind": "landmark"}
+{"question": "Can I visit the Louvre on a Tuesday?", "source": "france_paris.md", "kind": "landmark"}
+{"question": "How long does the RER B take from CDG airport to the city?", "source": "france_paris.md", "kind": "detail"}
+{"question": "Có nên mua Paris Museum Pass không?", "source": "france_paris.md", "kind": "vi"}
+{"question": "What does a Colosseum ticket cost and what does it include?", "source": "italy_rome.md", "kind": "landmark"}
+{"question": "Bảo tàng Vatican có mở cửa vào Chủ nhật không?", "source": "italy_rome.md", "kind": "vi"}
+{"question": "How long is the Leonardo Express to Termini station?", "source": "italy_rome.md", "kind": "detail"}
+{"question": "Is a Japan Rail Pass worth buying if I only stay in Tokyo?", "source": "japan_tokyo.md", "kind": "named"}
+{"question": "Do teamLab tickets sell out, should I book ahead?", "source": "japan_tokyo.md", "kind": "landmark"}
+{"question": "Từ sân bay Narita vào trung tâm Tokyo đi thế nào?", "source": "japan_tokyo.md", "kind": "vi"}
+{"question": "Do I have to pay to see the Rain Vortex waterfall?", "source": "singapore_singapore.md", "kind": "landmark"}
+{"question": "Am I allowed to bring chewing gum into Singapore?", "source": "singapore_singapore.md", "kind": "named"}
+{"question": "Nước máy ở Singapore có uống được không?", "source": "singapore_singapore.md", "kind": "vi"}
+{"question": "Is it free to walk around Park Güell?", "source": "spain_barcelona.md", "kind": "landmark"}
+{"question": "Until what time is the Sagrada Família open in summer?", "source": "spain_barcelona.md", "kind": "detail"}
+{"question": "Barcelona có nhiều móc túi không, cần cẩn thận ở đâu?", "source": "spain_barcelona.md", "kind": "vi"}
+{"question": "Which days is the Chatuchak market open?", "source": "thailand_bangkok.md", "kind": "landmark"}
+{"question": "How long is the train to Ayutthaya and how much is it?", "source": "thailand_bangkok.md", "kind": "detail"}
+{"question": "Đi chùa ở Bangkok cần mặc gì?", "source": "thailand_bangkok.md", "kind": "vi"}
+{"question": "Do I have to pay to get into the British Museum?", "source": "uk_london.md", "kind": "landmark"}
+{"question": "Can I just tap my contactless bank card on the London Underground instead of buying an Oyster card?", "source": "uk_london.md", "kind": "named"}
+{"question": "Is Westminster Abbey open to visitors on a Sunday?", "source": "uk_london.md", "kind": "landmark"}
+{"question": "Does the Staten Island Ferry cost anything?", "source": "usa_new-york.md", "kind": "landmark"}
+{"question": "Ở New York nên tip bao nhiêu phần trăm khi ăn nhà hàng?", "source": "usa_new-york.md", "kind": "vi"}
+{"question": "Where can I buy discounted same-day Broadway tickets?", "source": "usa_new-york.md", "kind": "detail"}
+{"question": "What days and at what time does the Dragon Bridge breathe fire?", "source": "vietnam_da-nang.md", "kind": "landmark"}
+{"question": "How do I get to Hoi An and how much does a Grab cost?", "source": "vietnam_da-nang.md", "kind": "landmark"}
+{"question": "Mùa bão ở Đà Nẵng rơi vào tháng mấy?", "source": "vietnam_da-nang.md", "kind": "vi"}
+{"question": "Do foreigners need a permit to ride the Ha Giang Loop?", "source": "vietnam_ha-giang.md", "kind": "named"}
+{"question": "Đi từ Hà Nội lên Hà Giang mất bao lâu, bao nhiêu tiền?", "source": "vietnam_ha-giang.md", "kind": "vi"}
+{"question": "When do the buckwheat flowers bloom on the loop?", "source": "vietnam_ha-giang.md", "kind": "landmark"}
+{"question": "What are the show times at the Thang Long water puppet theatre?", "source": "vietnam_hanoi.md", "kind": "landmark"}
+{"question": "Văn Miếu mở cửa mấy giờ, vé vào bao nhiêu?", "source": "vietnam_hanoi.md", "kind": "vi"}
+{"question": "How much is a 2-day Ha Long Bay cruise?", "source": "vietnam_hanoi.md", "kind": "landmark"}
+{"question": "How much is a half-day Cu Chi Tunnels tour?", "source": "vietnam_ho-chi-minh-city.md", "kind": "landmark"}
+{"question": "Ở Sài Gòn có nên uống nước máy không?", "source": "vietnam_ho-chi-minh-city.md", "kind": "vi"}
