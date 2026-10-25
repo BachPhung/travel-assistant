@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { answer } from './rag.ts';
 import { chatRoutes } from './chat-routes.ts';
 import { runMigrations } from './migrate.ts';
+import { authPlugin } from './auth.ts';
+import { limitsPlugin } from './rate-limits.ts';
 
 const app = Fastify({
   logger: true,
@@ -46,6 +48,8 @@ app.post('/ask', async (req, _) => {
 
 // Schema first: a failed migration throws here and the process exits before serving traffic
 await runMigrations();
+authPlugin(app);
+await limitsPlugin(app);
 await app.register(chatRoutes);
 
 await app

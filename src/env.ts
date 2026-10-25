@@ -11,6 +11,8 @@ const raw = z
     PGDATABASE: z.string().optional(),
     PORT: z.coerce.number().default(3000),
     ANTHROPIC_API_KEY: z.string().min(1),
+    AUTH_ISSUER: z.url(),
+    AUTH_CLIENT_ID: z.string().min(1),
   })
   .parse(process.env);
 

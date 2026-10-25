@@ -16,12 +16,13 @@ import { addUsage, startChatTrace } from './chat-trace.js';
 const langfuse = new LangfuseClient();
 
 const ChatBody = z.object({
-  userId: z.string().min(1),
   threadId: z.string().min(1),
   message: z.string().min(1).max(2000),
 });
 
 const isString = (value: unknown): value is string => typeof value === 'string';
+
+const checkpointThreadId = (userId: string, threadId: string) => `${userId}:${threadId}`;
 
 // Checkpoint values are untyped (`any`), so narrow them instead of trusting the shape
 function messagesOf(values: unknown): BaseMessage[] {
@@ -50,14 +51,16 @@ export async function chatRoutes(app: FastifyInstance) {
   const graph = await buildGraph();
 
   app.post('/chat', async (req) => {
-    const { message, threadId, userId } = ChatBody.parse(req.body);
+    const { message, threadId } = ChatBody.parse(req.body);
+    const userId = req.userId;
+
     const trace = startChatTrace({ userId, threadId, route: '/chat' });
 
     try {
       const result = await graph.invoke(
         { messages: [new HumanMessage(message)], attempts: 0 },
         {
-          configurable: { thread_id: threadId, user_id: userId },
+          configurable: { thread_id: checkpointThreadId(userId, threadId), user_id: userId },
           callbacks: trace.callbacks,
           runName: trace.runName,
         },
@@ -96,7 +99,8 @@ export async function chatRoutes(app: FastifyInstance) {
 
   // Streaming
   app.post('/chat/stream', async (req, res) => {
-    const { userId, threadId, message } = ChatBody.parse(req.body);
+    const { threadId, message } = ChatBody.parse(req.body);
+    const userId = req.userId;
     res.hijack();
     res.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
 
@@ -113,7 +117,7 @@ export async function chatRoutes(app: FastifyInstance) {
           attempts: 0,
         },
         {
-          configurable: { thread_id: threadId, user_id: userId },
+          configurable: { thread_id: checkpointThreadId(userId, threadId), user_id: userId },
           // 'messages' for answer tokens, 'updates' to read the graded docs for metrics
           streamMode: ['messages', 'updates'],
           signal: abort.signal,
@@ -173,7 +177,10 @@ export async function chatRoutes(app: FastifyInstance) {
 
   app.get('/thread/:threadId', async (req) => {
     const { threadId } = z.object({ threadId: z.string() }).parse(req.params);
-    const snapshot = await graph.getState({ configurable: { thread_id: threadId } });
+    const userId = req.userId;
+    const snapshot = await graph.getState({
+      configurable: { thread_id: checkpointThreadId(userId, threadId) },
+    });
 
     return messagesOf(snapshot.values).map((m) => ({
       role: m.type,
