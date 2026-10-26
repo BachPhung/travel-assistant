@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A new push to the same branch/PR cancels the run still in progress
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # - run: npm run format:check   # enable once the repo has been formatted
+      - name: Infra typecheck
+        working-directory: infra
+        run: npm ci && npm run typecheck
+
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: travel
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/travel
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      # src/env.ts validates these at import; the eval never calls Claude or Cognito
+      ANTHROPIC_API_KEY: dummy
+      AUTH_ISSUER: https://example.com
+      AUTH_CLIENT_ID: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Ingest data/docs
+        run: npx tsx scripts/ingest.ts
+      - name: Retrieval eval (fails below 95% hit@5)
+        run: npm run eval
