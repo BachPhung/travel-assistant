@@ -138,7 +138,7 @@ The CDK app in `infra/` has five stacks, all in `eu-north-1` except `TravelWebCe
 
 **`TravelWebCert`** (`us-east-1`, long-lived): only the site's certificate, because CloudFront takes certificates from `us-east-1` alone.
 
-**`TravelWeb`** (long-lived): a private S3 bucket with the built `web/`, behind CloudFront on `bachphung.dev`. A CloudFront Function sends app routes to `index.html`; `/api/*` goes uncached to the ALB, so the browser talks to one origin. Security headers and a CSP are set at CloudFront. While `TravelRagDev` is down the site still loads and `/api` answers 502.
+**`TravelWeb`** (long-lived): a private S3 bucket with the built `web/`, behind CloudFront on `bachphung.dev`. A CloudFront Function sends app routes to `index.html`; `/api/*` goes uncached to the ALB, so the browser talks to one origin. Security headers and a CSP are set at CloudFront. While `TravelRagDev` is down the site still loads and `/api` answers 502. It also holds the GitHub OIDC provider and the role CI publishes the site with (see [Web app publishing](#web-app-publishing)).
 
 **`TravelRagDev`** (created and destroyed by `infra:up` / `infra:down`):
 
@@ -161,7 +161,25 @@ One-time setup:
 4. Deploy sign-in once: `cd infra && AWS_PROFILE=travel-dev npx cdk deploy TravelAuth`.
 5. DNS: `npm run infra:dns` prints four name servers. At Namecheap, set them under *Domain List → bachphung.dev → Nameservers → Custom DNS*, then wait until `dig +short NS bachphung.dev` lists them. The other commands refuse to run before that, because certificate validation would hang.
 6. The certificate stack needs CDK in `us-east-1` too: `cd infra && npx cdk bootstrap aws://<account>/us-east-1`.
-7. Publish the web app: `npm run web:deploy` (deploys `TravelAuth`, `TravelWebCert` and `TravelWeb`, builds `web/`, uploads it and invalidates `index.html`). Run it again after every frontend change.
+7. Publish the web app: `npm run web:deploy` (deploys `TravelAuth`, `TravelWebCert` and `TravelWeb`, builds `web/`, uploads it and invalidates `index.html`). The first run also creates the role CI publishes with. It asks to confirm the IAM changes, so run it in a terminal.
+8. Let CI publish: set the repo variable to the role's ARN.
+
+   ```bash
+   gh variable set AWS_WEB_PUBLISHER_ROLE --body "$(aws cloudformation describe-stacks \
+     --stack-name TravelWeb --region eu-north-1 --profile travel-dev \
+     --query "Stacks[0].Outputs[?OutputKey=='PublisherRoleArn'].OutputValue | [0]" --output text)"
+   ```
+
+### Web app publishing
+
+The **Web** workflow (`.github/workflows/web.yml`) runs only when something under `web/` changes:
+
+- **Pull request:** lint and build `web/`.
+- **Push to `main`:** lint and build, then `scripts/publish-web.sh` uploads `web/dist` (hashed assets cached for a year, `index.html` revalidated on every load) and invalidates `index.html` on CloudFront. The site is updated about a minute after the push.
+
+CI signs in to AWS through GitHub OIDC, so no AWS keys are stored in GitHub. The `TravelWeb` publisher role only trusts runs on `main` of this repository, and can only write to the site bucket, invalidate its distribution and read the `TravelWeb` outputs. The repo uses GitHub's immutable OIDC subject (`repo:BachPhung@86548241/travel-assistant@1406782164:…`), so the role matches on owner and repo ids rather than names; if that setting changes, update `GITHUB_SUB_PREFIX` in `infra/lib/web-stack.ts`.
+
+CI publishes files only. Changes to the `TravelWeb` stack itself (CSP, cache behaviours, the role) still go out with `npm run web:deploy`.
 
 ### Daily cycle
 
@@ -183,7 +201,7 @@ src/            API, agent, worker, ingest, telemetry
 migrations/     db-migrate SQL migrations
 data/docs/      travel guides (the knowledge base)
 infra/          CDK app (bin/app.ts, lib/travel-stack.ts)
-scripts/        infra.sh (AWS cycle), s3-docs.sh (S3 TUI), ingest.ts (local ingest)
+scripts/        infra.sh (AWS cycle), publish-web.sh (web upload), s3-docs.sh (S3 TUI), ingest.ts (local ingest)
 observability/  OTel Collector, Prometheus and Grafana provisioning
 docs/           architecture diagram (draw.io + PNG) and its guide
 Dockerfile      multi-stage production image (one image for API and worker)
@@ -201,7 +219,7 @@ Dockerfile      multi-stage production image (one image for API and worker)
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
 | `npm run docs` | S3 document TUI (login, upload, sync, list, delete) |
 | `npm run infra:up` / `infra:deploy` / `infra:down` / `infra:status` | AWS cycle |
-| `npm run infra:dns` / `web:deploy` | Route 53 zone (once) / publish the web app |
+| `npm run infra:dns` / `web:deploy` | Route 53 zone (once) / deploy `TravelWeb` and publish the web app (CI publishes on its own after a `web/` change) |
 
 ## Known limitations
 
