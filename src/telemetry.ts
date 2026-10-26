@@ -24,7 +24,7 @@ sdk.start();
 
 // Flushes buffered spans and metrics. Called by the server's shutdown (see shutdown.ts); a SIGTERM
 // handler here would stop Node from exiting on SIGTERM.
-export const shutdownTelemetry = () => sdk.shutdown();
+export const shutdownTelemetry = async () => sdk.shutdown();
 
 const meter = metrics.getMeter('travel-rag');
 export const m = {

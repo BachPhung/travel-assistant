@@ -74,7 +74,7 @@ start_server() {
 }
 
 chat() { # chat <out-file>: POST /chat, prints the HTTP status, body goes to the file
-  curl -s -m 120 -o "$1" -w '%{http_code}' -X POST "$BASE/chat" \
+  curl -s -m 120 -o "$1" -w '%{http_code}' -X POST "$BASE/api/chat" \
     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$(question)"
 }
 
@@ -88,14 +88,14 @@ fi
 
 echo "== 0. Auth still guards the API"
 start_server auth || exit 1
-check "no token → 401" '[ "$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/chat" -H "Content-Type: application/json" -d "$(question)")" = 401 ]'
+check "no token → 401" '[ "$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/api/chat" -H "Content-Type: application/json" -d "$(question)")" = 401 ]'
 
 echo "== 1. Request timeout (CHAT_TIMEOUT_MS=2000)"
 if start_server timeout CHAT_TIMEOUT_MS=2000; then
   status="$(chat "$LOGS/timeout.json")"
   check "/chat → 504 (got $status)" '[ "$status" = 504 ]'
   check '/chat body has error "timeout"' '[ "$(json_field "$LOGS/timeout.json" "[\"error\"]")" = timeout ]'
-  curl -s -m 30 -N -X POST "$BASE/chat/stream" -H "Authorization: Bearer $TOKEN" \
+  curl -s -m 30 -N -X POST "$BASE/api/chat/stream" -H "Authorization: Bearer $TOKEN" \
     -H 'Content-Type: application/json' -d "$(question)" > "$LOGS/timeout.sse"
   check "/chat/stream sends event: error" 'grep -q "^event: error" "$LOGS/timeout.sse"'
   check "server logged both timeouts" '[ "$(grep -c "timed out" "$LOGS/timeout.log")" -ge 2 ]'
@@ -126,7 +126,7 @@ if start_server pool; then
   conns="$(psql "$DB_URL" -At -c "select count(*) from pg_stat_activity where application_name = '$APP_NAME'")"
   check "connections from this server: $conns (≤ 10)" '[ "${conns:-99}" -le 10 ]'
   check "thread history still readable (checkpointer on the shared pool)" \
-    '[ "$(curl -s -o /dev/null -w "%{http_code}" "$BASE/thread/$THREAD" -H "Authorization: Bearer $TOKEN")" = 200 ]'
+    '[ "$(curl -s -o /dev/null -w "%{http_code}" "$BASE/api/threads/$THREAD" -H "Authorization: Bearer $TOKEN")" = 200 ]'
 fi
 
 echo "== 5. Graceful shutdown (SIGTERM while a question is being answered)"

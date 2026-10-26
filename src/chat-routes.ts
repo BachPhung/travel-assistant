@@ -15,7 +15,16 @@ import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 import { env } from './env.js';
 
+type StreamEvent = 'status' | 'token' | 'done' | 'error';
+
 const REQUEST_TIMEOUT_MS = env.CHAT_TIMEOUT_MS; // whole graph: rewrite, retrieve, grade, generate, remember
+
+// Shown while no answer text has arrived yet: what the graph is doing next
+const NEXT_STATUS: Record<string, string> = {
+  rewrite_query: 'Searching the travel guides…',
+  retrieve: 'Picking the relevant passages…',
+  grade: 'Writing the answer…',
+};
 
 const langfuse = new LangfuseClient();
 
@@ -35,20 +44,6 @@ function messagesOf(values: unknown): BaseMessage[] {
   return Array.isArray(messages)
     ? messages.filter((m): m is BaseMessage => BaseMessage.isInstance(m))
     : [];
-}
-
-// Sentence end: punctuation (optionally followed by closing quotes/brackets) then whitespace,
-// or a line break. Requiring whitespace keeps "3.5" and "file.md" from splitting.
-const SENTENCE_END = /[.!?…]+["')\]]*\s+|\n+/g;
-
-// Splits buffered text into complete sentences and the unfinished remainder
-function splitCompleteSentences(text: string): { sentences: string[]; rest: string } {
-  const ends = [...text.matchAll(SENTENCE_END)].map((m) => m.index + m[0].length);
-  const starts = [0, ...ends];
-  return {
-    sentences: ends.map((end, i) => text.slice(starts[i], end)),
-    rest: text.slice(ends.at(-1) ?? 0),
-  };
 }
 
 export async function chatRoutes(app: FastifyInstance) {
@@ -149,15 +144,29 @@ export async function chatRoutes(app: FastifyInstance) {
     }
 
     res.hijack();
-    res.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+    res.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+    });
+
+    const isOpen = () => !res.raw.destroyed && !res.raw.writableEnded;
+    const send = (event: StreamEvent, data: unknown) => {
+      if (isOpen()) res.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    const keepAlive = setInterval(() => isOpen() && res.raw.write(': ping\n\n'), 15_000);
 
     // Stop the graph (and its LLM calls) when the client disconnects mid-stream
     const abort = new AbortController();
-    res.raw.on('close', () => abort.abort());
+    res.raw.on('close', () => {
+      if (!res.raw.writableFinished) abort.abort();
+    });
 
     const trace = startChatTrace({ userId, threadId, route: '/chat/stream' });
 
     try {
+      send('status', { label: 'Reading your question...' });
       const stream = await graph.stream(
         {
           messages: [new HumanMessage(message)],
@@ -173,13 +182,6 @@ export async function chatRoutes(app: FastifyInstance) {
         },
       );
 
-      const sendText = (text: string) => {
-        trace.markFirstToken();
-        res.raw.write(`data: ${JSON.stringify({ text })}\n\n`);
-      };
-
-      // Buffer tokens and emit one event per complete sentence
-      let pending = '';
       let usage: UsageMetadata | undefined;
       let docs: Document[] = [];
       for await (const [mode, payload] of stream) {
@@ -187,6 +189,14 @@ export async function chatRoutes(app: FastifyInstance) {
           // An update may also be an OverwriteValue wrapper; only a plain array is the docs list
           const graded = payload.grade?.docs;
           if (Array.isArray(graded)) docs = graded;
+          const node = Object.keys(payload)[0];
+          const label =
+            node === 'grade' && Array.isArray(graded) && graded.length === 0
+              ? 'No matching guides yet…'
+              : node && NEXT_STATUS[node];
+          if (label) {
+            send('status', { label });
+          }
           continue;
         }
         const [chunk, meta] = payload;
@@ -195,40 +205,37 @@ export async function chatRoutes(app: FastifyInstance) {
           usage = addUsage(usage, chunk.usage_metadata);
         }
         if (!chunk.text) continue;
-        const { sentences, rest } = splitCompleteSentences(pending + chunk.text);
-        sentences.forEach(sendText);
-        pending = rest;
+        trace.markFirstToken();
+        send('token', { text: chunk.text });
       }
-      if (pending) sendText(pending);
 
       trace.recordAnswer({ docsCount: docs.length, usage });
       trace.finish('ok');
-      // Sent last: the frontend needs the trace id to submit 👍/👎 feedback
-      res.raw.write(`event: meta\ndata: ${JSON.stringify({ traceId: trace.traceId() })}\n\n`);
-      res.raw.write('data: [DONE]\n\n');
+      // Sent last: the frontend shows the sources and needs the trace id for 👍/👎
+      const sources = [...new Set(docs.map((d) => String(d.metadata.source)))];
+      send('done', { sources, traceId: trace.traceId() });
     } catch (err) {
       if (err instanceof Error && err.name === 'TimeoutError') {
         trace.finish('timeout');
         req.log.warn({ threadId, timeoutMs: REQUEST_TIMEOUT_MS }, 'chat stream timed out');
-        res.raw.write(
-          `event: error\ndata: ${JSON.stringify({ message: 'This is taking too long, please try again' })}\n\n`,
-        );
+        send('error', { message: 'This is taking too long, please try again' });
       } else if (abort.signal.aborted) {
         trace.finish('aborted');
         req.log.info({ threadId }, 'chat stream aborted by client');
       } else {
         trace.finish('error');
         req.log.error({ err, threadId }, 'chat stream failed');
-        res.raw.write(
-          `event: error\ndata: ${JSON.stringify({ message: 'Something went wrong, please try again' })}\n\n`,
-        );
+        send('error', { message: 'Something went wrong, please try again' });
       }
     } finally {
-      res.raw.end();
+      clearInterval(keepAlive);
+      if (isOpen()) {
+        res.raw.end();
+      }
     }
   });
 
-  app.get('/thread/:threadId', async (req) => {
+  app.get('/threads/:threadId', async (req) => {
     const { threadId } = z.object({ threadId: z.string() }).parse(req.params);
     const userId = req.userId;
     const snapshot = await graph.getState({
@@ -236,7 +243,7 @@ export async function chatRoutes(app: FastifyInstance) {
     });
 
     return messagesOf(snapshot.values).map((m) => ({
-      role: m.type,
+      role: m.type === 'human' ? 'user' : 'assistant',
       text: m.text,
     }));
   });

@@ -50,7 +50,7 @@ onShutdown(async () => {
 await runMigrations();
 authPlugin(app);
 await limitsPlugin(app);
-await app.register(chatRoutes);
+await app.register(chatRoutes, { prefix: '/api' });
 
 await app
   .listen({ port: env.PORT, host: '0.0.0.0' })
