@@ -1,62 +1,55 @@
+/* Travel Assistant: answers read like a pocket guidebook page; sources are passport stamps.
+   The stamps are the one loud element; everything else stays quiet. */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --paper: #f3f6f5; /* cool mineral white, like passport security paper */
+  --paper-raised: #fbfcfc;
+  --ink: #1c2b33;
+  --faded: #5b6b73;
+  --rule: #d3dce0;
+  --note: #e2eaec; /* the reader's own questions */
+  --shelf: #e8eef0; /* the sidebar: one shade under the page */
+  --danger: #a3332b;
+  --ink-blue: #2d4f9e;
+  --ink-green: #2f6b4f;
+  --ink-violet: #6a3d8f;
+  --ink-amber: #8a5a12;
+  --focus: #2d4f9e;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --serif: 'Source Serif 4 Variable', Georgia, serif;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
+  --measure: 68ch;
+  --sidebar: 272px;
+  --gutter: clamp(16px, 4vw, 32px);
+
   color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  font: 400 16px/1.5 var(--sans);
+  color: var(--ink);
+  background: var(--paper);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow: rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+    --paper: #141b1e;
+    --paper-raised: #1a2327;
+    --ink: #e2e8ea;
+    --faded: #93a3aa;
+    --rule: #2c393e;
+    --note: #1f2a2e;
+    --shelf: #10171a;
+    --danger: #f08b80;
+    --ink-blue: #93acec;
+    --ink-green: #82c6a3;
+    --ink-violet: #c4a0e3;
+    --ink-amber: #e3b56c;
+    --focus: #93acec;
   }
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+* {
   box-sizing: border-box;
 }
 
@@ -65,45 +58,575 @@ body {
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
+h2,
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
-code {
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.primary {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+}
+
+.primary:disabled {
+  opacity: 0.35;
+}
+
+.quiet {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faded);
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--note);
+}
+
+.quiet:disabled {
+  opacity: 0.45;
+}
+
+.wordmark {
+  font: 600 17px/1 var(--serif);
+  letter-spacing: -0.01em;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.loading {
+  padding: var(--gutter);
+  color: var(--faded);
+}
+
+/* ── Sign-in ─────────────────────────────────────────────────────────── */
+
+.signin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  max-width: 40rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 12vh var(--gutter) var(--gutter);
+}
+
+.signin h1 {
+  margin-top: 20px;
+  font: 600 clamp(32px, 6vw, 48px) / 1.08 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 34rem;
+  font-size: 18px;
+  color: var(--faded);
+}
+
+.fineprint {
+  font-size: 14px;
+  color: var(--faded);
+}
+
+/* The places the guides cover, as a sentence: a list of names, not a feature grid */
+.coverage {
+  max-width: var(--measure);
   font-size: 15px;
-  line-height: 135%;
+  line-height: 1.7;
+  color: var(--faded);
+}
+
+.coverage-city {
+  color: var(--ink);
+}
+
+/* ── App shell: conversations on the left, the open one on the right ── */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar) 1fr;
+  height: 100dvh;
+}
+
+.chat {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  height: 100dvh;
+}
+
+/* On wide screens the sidebar carries the name and actions, so the bar is not needed */
+.topbar {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 8px var(--gutter) 8px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.topbar .wordmark {
+  margin-right: auto;
+}
+
+.topbar svg {
+  display: block;
+}
+
+.scrim {
+  display: none;
+}
+
+.thread {
+  overflow-y: auto;
+  padding: 32px var(--gutter) 48px;
+}
+
+.thread > * {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────── */
+
+.sidebar {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+  height: 100dvh;
+  border-right: 1px solid var(--rule);
+  background: var(--shelf);
+}
+
+.sidebar-head {
+  display: grid;
+  gap: 16px;
+  padding: 18px 12px 12px;
+}
+
+.sidebar-head .wordmark {
+  padding-inline: 8px;
+}
+
+.new-chat {
+  padding: 9px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  font-weight: 500;
+  text-align: left;
+}
+
+.new-chat:hover {
+  border-color: var(--faded);
+}
+
+.sidebar-list {
+  overflow-y: auto;
+  padding: 4px 12px 16px;
+}
+
+.sidebar-note {
+  padding: 8px;
+  font-size: 14px;
+  color: var(--faded);
+}
+
+.thread-group + .thread-group {
+  margin-top: 16px;
+}
+
+.thread-group h2 {
   padding: 4px 8px;
-  background: var(--code-bg);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--faded);
+}
+
+.thread-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread-link {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-link:hover {
+  background: var(--note);
+}
+
+.thread-link[aria-current='page'] {
+  background: var(--paper);
+  box-shadow: inset 2px 0 0 var(--ink);
+  font-weight: 500;
+}
+
+.sidebar-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.account {
+  flex: 1;
+  overflow: hidden;
+  padding-left: 8px;
+  font-size: 13px;
+  color: var(--faded);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow screens: the sidebar slides in over the chat */
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    display: flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: min(var(--sidebar), 85vw);
+    transform: translateX(-100%);
+    visibility: hidden; /* out of the tab order while closed */
+    transition:
+      transform 200ms ease,
+      visibility 0s 200ms;
+  }
+
+  [data-menu='open'] .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: transform 200ms ease;
+  }
+
+  [data-menu='open'] .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    border: 0;
+    background: rgb(20 27 30 / 0.4);
+  }
+}
+
+/* ── Empty conversation ──────────────────────────────────────────────── */
+
+.welcome {
+  display: grid;
+  gap: 20px;
+  padding-top: 8vh;
+}
+
+.welcome h1 {
+  font: 600 clamp(28px, 5vw, 40px) / 1.1 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.examples {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.examples button {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-raised);
+  font: italic 400 17px/1.4 var(--serif);
+  text-align: left;
+}
+
+.examples button:hover {
+  border-color: var(--faded);
+}
+
+/* ── Messages ────────────────────────────────────────────────────────── */
+
+.question {
+  display: flex;
+  justify-content: flex-end;
+  margin-block: 28px 20px;
+}
+
+.question p {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--note);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Answers are set like a guidebook page: serif, generous leading, no box */
+.answer {
+  margin-bottom: 12px;
+}
+
+.answer-text {
+  font: 400 17.5px/1.65 var(--serif);
+  font-optical-sizing: auto;
+  overflow-wrap: anywhere;
+}
+
+.answer-text > * {
+  margin: 0 0 0.8em;
+}
+
+.answer-text ul,
+.answer-text ol {
+  padding-left: 1.3em;
+}
+
+.answer-text li + li {
+  margin-top: 0.3em;
+}
+
+.answer-text strong {
+  font-weight: 650;
+}
+
+.answer-text a {
+  color: var(--ink-blue);
+  text-underline-offset: 3px;
+}
+
+.answer-text code {
+  font-size: 0.9em;
+}
+
+.status {
+  font: italic 400 16px/1.5 var(--serif);
+  color: var(--faded);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.answer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 4px;
+}
+
+/* Inline citation: the city name in the ink of its stamp below */
+.cite {
+  padding: 0 0.25em;
+  border-bottom: 1.5px solid var(--stamp-ink);
+  color: var(--stamp-ink);
+  font: 500 0.82em var(--condensed);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* ── Sources as passport stamps ──────────────────────────────────────── */
+
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.stamp {
+  display: inline-grid;
+  justify-items: center;
+  min-width: 84px;
+  padding: 7px 14px 6px;
+  border: 2.5px solid var(--stamp-ink);
+  border-radius: 8px;
+  outline: 1px solid var(--stamp-ink);
+  outline-offset: 2px;
+  color: var(--stamp-ink);
+  font-family: var(--condensed);
+  line-height: 1.15;
+  opacity: 0.88;
+  transform: rotate(var(--tilt));
+  animation: stamp-down 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.stamp,
+.cite,
+.ink-blue {
+  --stamp-ink: var(--ink-blue);
+}
+
+.ink-green {
+  --stamp-ink: var(--ink-green);
+}
+
+.ink-violet {
+  --stamp-ink: var(--ink-violet);
+}
+
+.ink-amber {
+  --stamp-ink: var(--ink-amber);
+}
+
+.tilt-0 {
+  --tilt: -2.5deg;
+}
+
+.tilt-1 {
+  --tilt: 1.5deg;
+}
+
+.tilt-2 {
+  --tilt: -0.5deg;
+}
+
+.stamp-city {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.stamp-country {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+/* The one orchestrated moment: the stamp lands when the answer is complete */
+@keyframes stamp-down {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(1.35);
+  }
+}
+
+/* ── Feedback ────────────────────────────────────────────────────────── */
+
+.feedback {
+  display: flex;
+  gap: 2px;
+}
+
+.feedback button {
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 16px;
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+
+.feedback button:hover:not(:disabled) {
+  filter: none;
+  opacity: 1;
+  background: var(--note);
+}
+
+.feedback button:disabled {
+  opacity: 0.3;
+}
+
+.feedback button[aria-pressed='true'] {
+  border-color: var(--rule);
+  filter: none;
+  opacity: 1;
+}
+
+/* ── Composer ────────────────────────────────────────────────────────── */
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 12px var(--gutter) max(16px, env(safe-area-inset-bottom));
+}
+
+.composer textarea {
+  flex: 1;
+  min-height: 48px;
+  max-height: 30vh;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-raised);
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content; /* grows with the question where supported */
+}
+
+.composer textarea:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+}
+
+.composer .primary {
+  min-height: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status,
+  .stamp {
+    animation: none;
+  }
+
+  .sidebar {
+    transition: none !important;
+  }
 }

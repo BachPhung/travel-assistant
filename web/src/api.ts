@@ -19,6 +19,9 @@ export type StreamEvent = z.infer<typeof StreamEvent>;
 const HistoryMessage = z.object({ role: z.enum(['user', 'assistant']), text: z.string() });
 export type HistoryMessage = z.infer<typeof HistoryMessage>;
 
+const ThreadSummary = z.object({ threadId: z.string(), title: z.string(), updatedAt: z.string() });
+export type ThreadSummary = z.infer<typeof ThreadSummary>;
+
 // Every error body the API sends carries a user-facing `message` (quota, rate limit, timeout)
 const ErrorBody = z.object({ message: z.string() });
 
@@ -88,6 +91,12 @@ export async function* streamChat(
 export async function loadHistory(threadId: string): Promise<HistoryMessage[]> {
   const res = await request(`/threads/${encodeURIComponent(threadId)}`);
   return z.array(HistoryMessage).parse(await res.json());
+}
+
+/** The user's recent conversations, newest first */
+export async function listThreads(): Promise<ThreadSummary[]> {
+  const res = await request('/threads');
+  return z.array(ThreadSummary).parse(await res.json());
 }
 
 export async function sendFeedback(traceId: string, value: 0 | 1): Promise<void> {
