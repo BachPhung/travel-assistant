@@ -23,7 +23,9 @@
     "infra:up": "scripts/infra.sh up",
     "infra:down": "scripts/infra.sh down",
     "infra:deploy": "scripts/infra.sh deploy",
-    "infra:status": "scripts/infra.sh status"
+    "infra:status": "scripts/infra.sh status",
+    "infra:dns": "scripts/infra.sh dns",
+    "web:deploy": "scripts/infra.sh web"
   },
   "repository": {
     "type": "git",

@@ -6,6 +6,8 @@
 #   scripts/infra.sh up       cdk deploy from that snapshot, then re-sync data/docs to the new bucket
 #   scripts/infra.sh deploy   ship a code change to the running stack (refuses to replace the DB)
 #   scripts/infra.sh status   stack state, recorded snapshot, kept snapshots
+#   scripts/infra.sh dns      once: create the Route 53 zone, print the name servers for Namecheap
+#   scripts/infra.sh web      deploy the CloudFront site, then build web/ and publish it
 #
 # Override defaults with env vars: INFRA_AWS_PROFILE, INFRA_AWS_REGION, KEEP_SNAPSHOTS,
 # INFRA_YES=1 (answer yes to confirmations).
@@ -15,6 +17,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INFRA="$ROOT/infra"
 SNAPSHOT_FILE="$INFRA/.db-snapshot"
 STACK=TravelRagDev
+DNS_STACK=TravelDns
+WEB_STACK=TravelWeb
+CERT_REGION=us-east-1 # CloudFront only takes certificates from here: TravelWebCert holds the site's
+ROOT_DOMAIN=bachphung.dev # same as infra/lib/domain.ts
 SNAPSHOT_TAG=travel-rag:db
 export AWS_PROFILE="${INFRA_AWS_PROFILE:-travel-dev}"
 export AWS_REGION="${INFRA_AWS_REGION:-eu-north-1}"
@@ -47,10 +53,12 @@ stack_status() {
     --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE
 }
 
-stack_output() {
-  aws cloudformation describe-stacks --stack-name "$STACK" \
-    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue | [0]" --output text
+# output_of <stack> <region> <output key>
+output_of() {
+  aws cloudformation describe-stacks --stack-name "$1" --region "$2" \
+    --query "Stacks[0].Outputs[?OutputKey=='$3'].OutputValue | [0]" --output text
 }
+stack_output() { output_of "$STACK" "$AWS_REGION" "$1"; }
 
 recorded_snapshot() { [ -f "$SNAPSHOT_FILE" ] && tr -d '[:space:]' <"$SNAPSHOT_FILE" || true; }
 
@@ -165,6 +173,7 @@ cmd_up() {
     confirm "Continue with an empty database?" || fail "Cancelled."
     step "Deploying $STACK with a new database"
   fi
+  require_delegation
   cdk deploy "$STACK"
 
   step "Re-syncing data/docs to the new bucket"
@@ -178,10 +187,58 @@ cmd_deploy() {
   local status
   status="$(stack_status)"
   [ "$status" != NONE ] || fail "Stack $STACK does not exist. Use: scripts/infra.sh up"
+  require_delegation
   step "Checking that the database will not be replaced"
   guard_no_db_replacement
   step "Deploying $STACK"
   cdk deploy "$STACK"
+}
+
+cmd_dns() {
+  require_login
+  step "Deploying $DNS_STACK (the Route 53 zone for $ROOT_DOMAIN)"
+  cdk deploy "$DNS_STACK"
+  info "At Namecheap: Domain List → $ROOT_DOMAIN → Nameservers → Custom DNS, enter:"
+  output_of "$DNS_STACK" "$AWS_REGION" NameServers | tr ' ' '\n' | sed 's/^/    /'
+  printf '%s\n' "Then wait until 'dig +short NS $ROOT_DOMAIN' lists them, and run: scripts/infra.sh web"
+}
+
+# The certificates are validated through the Route 53 zone: until the registrar points the domain
+# at it, ACM can't see the validation records and the deploy would hang for hours
+is_delegated() { dig +short NS "$ROOT_DOMAIN" @1.1.1.1 | grep -q awsdns; }
+require_delegation() {
+  is_delegated ||
+    fail "$ROOT_DOMAIN does not use the Route 53 name servers yet. Run 'scripts/infra.sh dns', set them at Namecheap, wait a few minutes."
+}
+
+cmd_web() {
+  require_login
+  require_delegation
+  aws cloudformation describe-stacks --stack-name CDKToolkit --region "$CERT_REGION" >/dev/null 2>&1 ||
+    fail "CDK is not bootstrapped in $CERT_REGION. Run: (cd infra && npx cdk bootstrap aws://$(aws sts get-caller-identity --query Account --output text)/$CERT_REGION)"
+
+  # TravelAuth too: it lists the site among Cognito's allowed sign-in return URLs.
+  # TravelWebCert (us-east-1) is deployed first as a dependency.
+  step "Deploying TravelAuth and $WEB_STACK"
+  cdk deploy TravelAuth "$WEB_STACK"
+
+  step "Building web/"
+  npm --prefix "$ROOT/web" run build
+
+  step "Publishing web/dist"
+  local bucket distribution dist="$ROOT/web/dist"
+  bucket="$(output_of "$WEB_STACK" "$AWS_REGION" WebBucket)"
+  distribution="$(output_of "$WEB_STACK" "$AWS_REGION" DistributionId)"
+  # Hashed names: a file's content never changes, so browsers keep it for a year. Uploaded first
+  # so a new index.html never points at files that are not there yet. Old ones are kept for pages
+  # still open on the previous version.
+  aws s3 sync "$dist/assets" "s3://$bucket/assets" --region "$AWS_REGION" \
+    --cache-control 'public, max-age=31536000, immutable'
+  # index.html and the favicon: revalidated on every load, so a deploy shows up at once
+  aws s3 sync "$dist" "s3://$bucket" --region "$AWS_REGION" --exclude 'assets/*' --delete \
+    --cache-control 'no-cache'
+  aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/index.html' >/dev/null
+  info "Published: $(output_of "$WEB_STACK" "$AWS_REGION" WebUrl)"
 }
 
 case "${1:-}" in
@@ -189,5 +246,7 @@ case "${1:-}" in
   down) cmd_down ;;
   deploy) cmd_deploy ;;
   status) cmd_status ;;
+  dns) cmd_dns ;;
+  web) cmd_web ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; [ -z "${1:-}" ] || exit 1 ;;
 esac

@@ -12,9 +12,10 @@ import { shutdownTelemetry } from './telemetry.ts';
 
 const app = Fastify({
   logger: true,
-  // Trust only the first hop (the ALB): req.ip is the address it appended to X-Forwarded-For,
-  // not values the client sent itself. Add one hop per extra proxy (e.g. CloudFront).
-  trustProxy: (_address, hop) => hop < 1,
+  // Trust the two proxies in front of us, ALB then CloudFront: req.ip is the client address
+  // CloudFront appended to X-Forwarded-For, not values the client sent itself. The ALB only
+  // accepts connections from CloudFront, so no one can skip a hop.
+  trustProxy: (_address, hop) => hop < 2,
 });
 
 app.setErrorHandler((error, request, reply) => {

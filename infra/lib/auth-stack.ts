@@ -8,11 +8,12 @@ import {
 } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
+import { WEB_DOMAIN } from './domain';
 
 const DOMAIN_PREFIX = 'travel-assistant-bach';
 // Where Cognito may send the browser back after sign-in and sign-out. Exact match, trailing slash
-// included. The CloudFront URL is added when the web app is deployed (8.6).
-const WEB_URLS = ['http://localhost:5173/'];
+// included: the Vite dev server and the CloudFront site.
+const WEB_URLS = ['http://localhost:5173/', `https://${WEB_DOMAIN}/`];
 
 const googleSecret = (field: string) =>
   SecretValue.secretsManager('travel/app', { jsonField: field });
@@ -25,6 +26,8 @@ const googleSecret = (field: string) =>
 export class AuthStack extends Stack {
   readonly userPool: cognito.UserPool;
   readonly client: cognito.UserPoolClient;
+  /** What the browser calls during sign-in: OIDC discovery and the hosted login (token) domain */
+  readonly browserOrigins: string[];
 
   constructor(scope: Construct, id: string, props: StackProps = {}) {
     super(scope, id, props);
@@ -65,10 +68,11 @@ export class AuthStack extends Stack {
     // The client lists Google as a provider, so the provider must exist first
     this.client.node.addDependency(google);
 
+    const loginDomain = `https://${DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`;
+    this.browserOrigins = [`https://cognito-idp.${this.region}.amazonaws.com`, loginDomain];
+
     new CfnOutput(this, 'Issuer', { value: this.userPool.userPoolProviderUrl });
     new CfnOutput(this, 'ClientId', { value: this.client.userPoolClientId });
-    new CfnOutput(this, 'LoginDomain', {
-      value: `https://${DOMAIN_PREFIX}.auth.${this.region}.amazoncognito.com`,
-    });
+    new CfnOutput(this, 'LoginDomain', { value: loginDomain });
   }
 }

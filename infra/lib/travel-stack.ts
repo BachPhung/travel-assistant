@@ -3,6 +3,9 @@ import type { Construct } from 'constructs';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as ecsPatterns from 'aws-cdk-lib/aws-ecs-patterns';
+import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
+import * as acm from 'aws-cdk-lib/aws-certificatemanager';
+import type * as route53 from 'aws-cdk-lib/aws-route53';
 import * as rds from 'aws-cdk-lib/aws-rds';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3n from 'aws-cdk-lib/aws-s3-notifications';
@@ -11,12 +14,15 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as aps from 'aws-cdk-lib/aws-aps';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
+import { ORIGIN_DOMAIN, WEB_DOMAIN } from './domain';
 
 export interface TravelStackProps extends StackProps {
   /** RDS snapshot to restore the database from; omit to create an empty database */
   dbSnapshot?: string;
   /** Sign-in from the long-lived TravelAuth stack */
   auth: { issuer: string; clientId: string };
+  /** The long-lived zone from the TravelDns stack: the ALB's origin name and certificate live in it */
+  zone: route53.IHostedZone;
 }
 
 export class TravelStack extends Stack {
@@ -131,6 +137,13 @@ export class TravelStack extends Stack {
       containerInsightsV2: ecs.ContainerInsights.ENABLED,
     });
 
+    // CloudFront reaches the ALB by this name over HTTPS. ACM re-issues it on each `infra:up`
+    // (free, about a minute): the validation record stays in the zone.
+    const originCertificate = new acm.Certificate(this, 'OriginCertificate', {
+      domainName: ORIGIN_DOMAIN,
+      validation: acm.CertificateValidation.fromDns(props.zone),
+    });
+
     const api = new ecsPatterns.ApplicationLoadBalancedFargateService(this, 'Api', {
       cluster,
       cpu: 512,
@@ -141,6 +154,13 @@ export class TravelStack extends Stack {
       // Migrations run before the server listens; don't let the ALB kill the task meanwhile
       healthCheckGracePeriod: Duration.minutes(5),
       publicLoadBalancer: true,
+      protocol: elbv2.ApplicationProtocol.HTTPS,
+      certificate: originCertificate,
+      domainName: ORIGIN_DOMAIN,
+      domainZone: props.zone,
+      redirectHTTP: false,
+      // Closed to the internet: only CloudFront may connect (below)
+      openListener: false,
       taskImageOptions: {
         image,
         containerPort: 3000,
@@ -150,6 +170,13 @@ export class TravelStack extends Stack {
     });
 
     api.targetGroup.configureHealthCheck({ path: '/health' });
+    // CloudFront's origin-facing addresses, kept up to date by AWS, so a client can't connect
+    // directly and choose its own X-Forwarded-For. They cover every CloudFront distribution, not
+    // only ours: the Cognito token, not the network, is what guards the API.
+    const cloudFront = ec2.PrefixList.fromLookup(this, 'CloudFrontOrigins', {
+      prefixListName: 'com.amazonaws.global.cloudfront.origin-facing',
+    });
+    api.loadBalancer.connections.allowFrom(cloudFront, ec2.Port.tcp(443), 'CloudFront only');
     // How long the ALB keeps a deregistering task's in-flight requests before cutting them off.
     // Longer than the app's 90s CHAT_TIMEOUT_MS, much shorter than the 300s default that held up
     // every rolling deploy; the app itself also drains on SIGTERM (src/shutdown.ts).
@@ -232,7 +259,7 @@ service:
       );
     }
 
-    new CfnOutput(this, 'ApiUrl', { value: `http://${api.loadBalancer.loadBalancerDnsName}` });
+    new CfnOutput(this, 'ApiUrl', { value: `https://${WEB_DOMAIN}/api` });
     new CfnOutput(this, 'DocsBucket', { value: bucket.bucketName });
     new CfnOutput(this, 'PrometheusRemoteWrite', {
       value: `${amp.attrPrometheusEndpoint}api/v1/remote_write`,

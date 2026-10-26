@@ -1,3 +1,4 @@
+import './zod-config.ts';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 // Self-hosted (no request to a font CDN); every face includes the Vietnamese subset
