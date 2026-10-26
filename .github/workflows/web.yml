@@ -1,0 +1,74 @@
+name: Web
+
+# Runs only when something under web/ changes: lint and build it; on main, also publish it to
+# bachphung.dev.
+# Only the files are published: changes to the TravelWeb stack itself still go out through
+# `scripts/infra.sh web`.
+on:
+  push:
+    branches: [main]
+    paths: ['web/**']
+  pull_request:
+    branches: [main]
+    paths: ['web/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: web-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One publish at a time, in push order; never cancelled halfway through an upload
+    concurrency:
+      group: web-publish
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # to assume the TravelWeb publisher role through OIDC
+    env:
+      AWS_REGION: eu-north-1
+    steps:
+      - name: Check the publisher role is configured
+        env:
+          ROLE: ${{ vars.AWS_WEB_PUBLISHER_ROLE }}
+        run: |
+          [ -n "$ROLE" ] || {
+            echo "::error::Set the repo variable AWS_WEB_PUBLISHER_ROLE to the TravelWeb PublisherRoleArn output"
+            exit 1
+          }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_WEB_PUBLISHER_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: scripts/publish-web.sh

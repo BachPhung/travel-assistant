@@ -2,11 +2,16 @@ import { Stack, type StackProps, RemovalPolicy, Duration, CfnOutput } from 'aws-
 import type { Construct } from 'constructs';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as route53 from 'aws-cdk-lib/aws-route53';
 import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { ORIGIN_DOMAIN, WEB_DOMAIN } from './domain';
+
+// The only workflow allowed to publish the site: pushes to main of this repository
+const GITHUB_REPO = 'BachPhung/travel-assistant';
+const GITHUB_OIDC = 'token.actions.githubusercontent.com';
 
 /**
  * The site's certificate, alone in us-east-1: CloudFront only accepts certificates from there.
@@ -46,8 +51,8 @@ function handler(event) {
  * the browser talks to one origin (no CORS). Long-lived: `infra:down` leaves it up and the site
  * keeps loading; only /api answers 502 until `infra:up`.
  *
- * The files are published by `scripts/infra.sh web`, not by CDK, so the stack never needs a
- * built web/dist to synth.
+ * The files are published by scripts/publish-web.sh (from `scripts/infra.sh web`, or from CI on
+ * every push to main), not by CDK, so the stack never needs a built web/dist to synth.
  */
 export class WebStack extends Stack {
   constructor(scope: Construct, id: string, props: WebStackProps) {
@@ -136,8 +141,57 @@ export class WebStack extends Stack {
     new route53.ARecord(this, 'Ipv4', { zone: props.zone, recordName: WEB_DOMAIN, target });
     new route53.AaaaRecord(this, 'Ipv6', { zone: props.zone, recordName: WEB_DOMAIN, target });
 
+    const publisher = githubPublisherRole(this);
+    // Read/write includes delete, which `s3 sync --delete` needs for files a build no longer has
+    bucket.grantReadWrite(publisher);
+    publisher.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['cloudfront:CreateInvalidation'],
+        resources: [
+          this.formatArn({
+            service: 'cloudfront',
+            region: '',
+            resource: 'distribution',
+            resourceName: distribution.distributionId,
+          }),
+        ],
+      }),
+    );
+    // publish-web.sh looks the bucket and distribution up in this stack's outputs
+    publisher.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['cloudformation:DescribeStacks'],
+        resources: [this.stackId],
+      }),
+    );
+
     new CfnOutput(this, 'WebUrl', { value: `https://${WEB_DOMAIN}/` });
     new CfnOutput(this, 'WebBucket', { value: bucket.bucketName });
     new CfnOutput(this, 'DistributionId', { value: distribution.distributionId });
+    new CfnOutput(this, 'PublisherRoleArn', { value: publisher.roleArn });
   }
+}
+
+/**
+ * A role GitHub Actions assumes through OIDC: no AWS keys are stored in GitHub. Only a run
+ * on main of GITHUB_REPO gets it, so a pull request (or a fork) can't publish.
+ * The OIDC provider is one per account; this is the only stack that needs it. If another stack
+ * ever needs it too, move it out and import it with OidcProviderNative.fromOidcProviderArn:
+ * destroying TravelWeb deletes it.
+ */
+function githubPublisherRole(scope: Construct): iam.Role {
+  const provider = new iam.OidcProviderNative(scope, 'GithubOidc', {
+    url: `https://${GITHUB_OIDC}`,
+    clientIds: ['sts.amazonaws.com'],
+  });
+  return new iam.Role(scope, 'GithubPublisher', {
+    description: `Publishes web/dist from GitHub Actions (${GITHUB_REPO}, main)`,
+    maxSessionDuration: Duration.hours(1),
+    assumedBy: new iam.WebIdentityPrincipal(provider.oidcProviderArn, {
+      StringEquals: {
+        [`${GITHUB_OIDC}:aud`]: 'sts.amazonaws.com',
+        [`${GITHUB_OIDC}:sub`]: `repo:${GITHUB_REPO}:ref:refs/heads/main`,
+      },
+    }),
+  });
 }

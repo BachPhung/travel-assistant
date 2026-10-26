@@ -8,6 +8,7 @@
 #   scripts/infra.sh status   stack state, recorded snapshot, kept snapshots
 #   scripts/infra.sh dns      once: create the Route 53 zone, print the name servers for Namecheap
 #   scripts/infra.sh web      deploy the CloudFront site, then build web/ and publish it
+#                             (CI publishes web/ on its own on every push to main)
 #
 # Override defaults with env vars: INFRA_AWS_PROFILE, INFRA_AWS_REGION, KEEP_SNAPSHOTS,
 # INFRA_YES=1 (answer yes to confirmations).
@@ -222,23 +223,8 @@ cmd_web() {
   step "Deploying TravelAuth and $WEB_STACK"
   cdk deploy TravelAuth "$WEB_STACK"
 
-  step "Building web/"
-  npm --prefix "$ROOT/web" run build
-
-  step "Publishing web/dist"
-  local bucket distribution dist="$ROOT/web/dist"
-  bucket="$(output_of "$WEB_STACK" "$AWS_REGION" WebBucket)"
-  distribution="$(output_of "$WEB_STACK" "$AWS_REGION" DistributionId)"
-  # Hashed names: a file's content never changes, so browsers keep it for a year. Uploaded first
-  # so a new index.html never points at files that are not there yet. Old ones are kept for pages
-  # still open on the previous version.
-  aws s3 sync "$dist/assets" "s3://$bucket/assets" --region "$AWS_REGION" \
-    --cache-control 'public, max-age=31536000, immutable'
-  # index.html and the favicon: revalidated on every load, so a deploy shows up at once
-  aws s3 sync "$dist" "s3://$bucket" --region "$AWS_REGION" --exclude 'assets/*' --delete \
-    --cache-control 'no-cache'
-  aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/index.html' >/dev/null
-  info "Published: $(output_of "$WEB_STACK" "$AWS_REGION" WebUrl)"
+  step "Building and publishing web/"
+  "$ROOT/scripts/publish-web.sh"
 }
 
 case "${1:-}" in
@@ -248,5 +234,5 @@ case "${1:-}" in
   status) cmd_status ;;
   dns) cmd_dns ;;
   web) cmd_web ;;
-  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; [ -z "${1:-}" ] || exit 1 ;;
+  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; [ -z "${1:-}" ] || exit 1 ;;
 esac
