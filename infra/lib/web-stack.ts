@@ -9,8 +9,12 @@ import * as targets from 'aws-cdk-lib/aws-route53-targets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { ORIGIN_DOMAIN, WEB_DOMAIN } from './domain';
 
-// The only workflow allowed to publish the site: pushes to main of this repository
+// The only workflow allowed to publish the site: pushes to main of this repository.
+// The repo uses GitHub's immutable OIDC subject, which pins the owner and repo ids: a repo
+// created later under the same name can't match. From
+// `gh api repos/BachPhung/travel-assistant/actions/oidc/customization/sub`.
 const GITHUB_REPO = 'BachPhung/travel-assistant';
+const GITHUB_SUB_PREFIX = 'repo:BachPhung@86548241/travel-assistant@1406782164';
 const GITHUB_OIDC = 'token.actions.githubusercontent.com';
 
 /**
@@ -190,7 +194,7 @@ function githubPublisherRole(scope: Construct): iam.Role {
     assumedBy: new iam.WebIdentityPrincipal(provider.oidcProviderArn, {
       StringEquals: {
         [`${GITHUB_OIDC}:aud`]: 'sts.amazonaws.com',
-        [`${GITHUB_OIDC}:sub`]: `repo:${GITHUB_REPO}:ref:refs/heads/main`,
+        [`${GITHUB_OIDC}:sub`]: `${GITHUB_SUB_PREFIX}:ref:refs/heads/main`,
       },
     }),
   });
