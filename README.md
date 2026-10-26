@@ -204,6 +204,7 @@ infra/          CDK app (bin/app.ts, lib/travel-stack.ts)
 scripts/        infra.sh (AWS cycle), publish-web.sh (web upload), s3-docs.sh (S3 TUI), ingest.ts (local ingest)
 observability/  OTel Collector, Prometheus and Grafana provisioning
 docs/           architecture diagram (draw.io + PNG) and its guide
+specs/          behavior specs: what the app must do (start at specs/index.md)
 Dockerfile      multi-stage production image (one image for API and worker)
 ```
 
