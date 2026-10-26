@@ -123,7 +123,7 @@ export class TravelStack extends Stack {
 
     const image = ecs.ContainerImage.fromAsset('..', {
       platform: Platform.LINUX_AMD64,
-      exclude: ['infra', 'node_modules', '.git', '.env', 'data'],
+      exclude: ['infra', 'node_modules', '.git', '.env', 'data', 'web'],
     });
 
     const cluster = new ecs.Cluster(this, 'Cluster', {

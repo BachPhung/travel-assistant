@@ -10,8 +10,9 @@ import type { Construct } from 'constructs';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 
 const DOMAIN_PREFIX = 'travel-assistant-bach';
-// Local callback used by the login helper to receive the authorization code
-const LOCAL_CALLBACK = 'http://localhost:8765/callback';
+// Where Cognito may send the browser back after sign-in and sign-out. Exact match, trailing slash
+// included. The CloudFront URL is added when the web app is deployed (8.6).
+const WEB_URLS = ['http://localhost:5173/'];
 
 const googleSecret = (field: string) =>
   SecretValue.secretsManager('travel/app', { jsonField: field });
@@ -49,13 +50,13 @@ export class AuthStack extends Stack {
     this.userPool.addDomain('Domain', { cognitoDomain: { domainPrefix: DOMAIN_PREFIX } });
 
     this.client = this.userPool.addClient('Web', {
-      generateSecret: false, // public client (browser/CLI): authorization code + PKCE
+      generateSecret: false, // public client (browser): authorization code + PKCE
       supportedIdentityProviders: [cognito.UserPoolClientIdentityProvider.GOOGLE],
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL],
-        callbackUrls: [LOCAL_CALLBACK],
-        logoutUrls: ['http://localhost:8765/'],
+        callbackUrls: WEB_URLS,
+        logoutUrls: WEB_URLS,
       },
       accessTokenValidity: Duration.hours(1),
       refreshTokenValidity: Duration.days(30),
