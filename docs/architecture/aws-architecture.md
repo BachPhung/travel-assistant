@@ -2,9 +2,21 @@
 
 ![AWS architecture](aws-architecture.drawio.png)
 
-Source: [`aws-architecture.drawio`](aws-architecture.drawio) (open in draw.io; the PNG also embeds the diagram, so it can be opened and edited directly). Infrastructure code: [`infra/lib/travel-stack.ts`](../../infra/lib/travel-stack.ts) (stack `TravelRagDev`, destroyed between sessions) and [`infra/lib/auth-stack.ts`](../../infra/lib/auth-stack.ts) (stack `TravelAuth`, long-lived), both in `eu-north-1`.
+Source: [`aws-architecture.drawio`](aws-architecture.drawio) (open in draw.io; the PNG also embeds the diagram, so it can be opened and edited directly). Infrastructure code, all in `eu-north-1` unless noted:
+
+- [`infra/lib/travel-stack.ts`](../../infra/lib/travel-stack.ts): stack `TravelRagDev`, destroyed between sessions
+- [`infra/lib/auth-stack.ts`](../../infra/lib/auth-stack.ts): stack `TravelAuth`, long-lived
+- [`infra/lib/dns-stack.ts`](../../infra/lib/dns-stack.ts): stack `TravelDns`, the Route 53 zone `bachphung.dev`, long-lived
+- [`infra/lib/web-stack.ts`](../../infra/lib/web-stack.ts): stacks `TravelWeb` (bucket, CloudFront, records) and `TravelWebCert` (the site certificate, `us-east-1`), long-lived
 
 ## Flows
+
+**Web app**
+
+1. The browser loads `https://bachphung.dev`. Route 53 (delegated from Namecheap) points the apex at CloudFront.
+2. CloudFront serves the built `web/` from a private S3 bucket (Origin Access Control). A CloudFront Function sends app routes to `index.html`; hashed assets are cached for a year, `index.html` is revalidated. Every response carries the CSP and security headers.
+3. `/api/*` is forwarded uncached and uncompressed (so SSE streams through) with all viewer headers, including `Authorization`, to the ALB at `origin.bachphung.dev` over HTTPS.
+4. `npm run web:deploy` builds `web/`, syncs it to the bucket and invalidates `index.html`.
 
 **Sign-in**
 
@@ -14,7 +26,7 @@ Source: [`aws-architecture.drawio`](aws-architecture.drawio) (open in draw.io; t
 
 **Chat (synchronous, push)**
 
-1. A user sends `POST /chat` or `/chat/stream` to the Application Load Balancer (HTTP :80, public subnets).
+1. The browser sends `POST /api/chat/stream` to CloudFront, which forwards it to the Application Load Balancer (HTTPS :443, public subnets). The ALB's security group only admits CloudFront's origin-facing addresses.
 2. The ALB forwards to an API task on Fargate (container port 3000, private subnets) and health-checks it on `/health`.
 3. The API rate-limits by client IP, verifies the access token against the user pool's JWKS (issuer, RS256, `token_use`, `client_id`), and counts one question against the user's and the global daily quota in RDS (`429` when either is used up).
 4. The API runs the LangGraph pipeline: Voyage embeds the query, pgvector in RDS returns matching chunks, Claude grades and answers. Conversation state (checkpointer, keyed `<sub>:<threadId>`) and user facts (store, keyed by `sub`) are also in RDS.
@@ -32,8 +44,11 @@ Source: [`aws-architecture.drawio`](aws-architecture.drawio) (open in draw.io; t
 | Service | Purpose | Notes |
 |---|---|---|
 | Amazon Cognito (stack `TravelAuth`) | User pool, Google identity provider, hosted login, public app client | Lite plan (free to 10k MAU); self sign-up off, Google only; retained on delete because `sub` keys all user data |
-| Application Load Balancer | Public entry point for the API | HTTP only (no HTTPS/domain yet) |
-| ECS Fargate — API | Fastify + LangGraph, `/chat`, `/chat/stream`, `/thread/:id`, `/feedback`; JWT auth and daily quotas | 1–4 tasks, scales on CPU 60%; runs DB migrations on start (advisory lock) |
+| Route 53 (stack `TravelDns`) | Zone `bachphung.dev`, delegated from Namecheap | $0.50/month; retained, since a new zone gets new name servers |
+| CloudFront + S3 web bucket (stack `TravelWeb`) | Serves the web app, forwards `/api/*` to the ALB | Free tier covers it; SPA routing function, CSP, HSTS; site stays up while `TravelRagDev` is down (`/api` answers 502) |
+| ACM | `bachphung.dev` (stack `TravelWebCert`, `us-east-1`, as CloudFront requires) and `origin.bachphung.dev` (on the ALB, re-issued on each `infra:up`) | Free; DNS-validated in the zone |
+| Application Load Balancer | Origin for `/api/*` | HTTPS :443 as `origin.bachphung.dev`; ingress only from the CloudFront prefix list |
+| ECS Fargate — API | Fastify + LangGraph under `/api`: `/chat`, `/chat/stream`, `/threads`, `/threads/:id`, `/feedback`; JWT auth and daily quotas | 1–4 tasks, scales on CPU 60%; runs DB migrations on start (advisory lock) |
 | ECS Fargate — Worker | S3 → SQS ingest | 0–2 tasks, scales on visible queue messages (≥1 → +1, 0 → −1) |
 | RDS PostgreSQL 17.9 | pgvector chunks, LangGraph checkpoints and store, `ingest_log`, `usage_daily` quotas | t4g.micro, single AZ, private subnets; minor version pinned |
 | S3 docs bucket | Source of truth for ingest on AWS | Emptied and deleted on destroy; re-synced from `data/docs` on `infra:up` |
@@ -54,4 +69,6 @@ Source: [`aws-architecture.drawio`](aws-architecture.drawio) (open in draw.io; t
 - **fck-nat instead of a NAT Gateway, a single-AZ t4g.micro database.** Cost choices for a dev stack on the AWS Free plan; production would use a NAT Gateway per AZ and Multi-AZ RDS.
 - **Sign-in in its own long-lived stack.** A user's `sub` exists only in its user pool, and threads, memory and quotas are keyed by it; keeping the pool out of the destroy/restore cycle keeps everyone's data reachable.
 - **Verify access tokens in the API, count quotas in Postgres.** Access tokens carry `client_id` instead of `aud`, so the API checks it by hand; one upsert both checks and increments the quota, so concurrent requests cannot exceed it.
+- **One origin for the browser.** CloudFront serves the app and proxies `/api/*`, so there is no CORS and the CSP can stay `'self'`.
+- **A public HTTPS ALB behind CloudFront, not a VPC origin.** A VPC origin is tied to the ALB, which is destroyed every day, so the distribution would be recreated each time (~15–25 minutes). The ALB instead admits only CloudFront's prefix list; the Cognito token, not the network, is what guards the API, since any CloudFront distribution is in that list.
 - **Destroy between sessions, restore from snapshot.** `scripts/infra.sh` takes the final snapshot, records it in `infra/.db-snapshot`, prunes old ones, and `deploy` refuses any change that would replace the database.
