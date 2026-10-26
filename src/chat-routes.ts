@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import {
   BaseMessage,
   HumanMessage,
@@ -14,6 +14,7 @@ import { m } from './telemetry.js';
 import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 import { env } from './env.js';
+import { listThreads, touchThread } from './threads.js';
 
 type StreamEvent = 'status' | 'token' | 'done' | 'error';
 
@@ -29,7 +30,7 @@ const NEXT_STATUS: Record<string, string> = {
 const langfuse = new LangfuseClient();
 
 const ChatBody = z.object({
-  threadId: z.string().min(1),
+  threadId: z.string().min(1).max(100),
   message: z.string().min(1).max(2000),
 });
 
@@ -44,6 +45,20 @@ function messagesOf(values: unknown): BaseMessage[] {
   return Array.isArray(messages)
     ? messages.filter((m): m is BaseMessage => BaseMessage.isInstance(m))
     : [];
+}
+
+// The sidebar list is bookkeeping: a failure to update it must not stop the answer
+async function recordThread(
+  log: FastifyBaseLogger,
+  userId: string,
+  threadId: string,
+  question: string,
+) {
+  try {
+    await touchThread(userId, threadId, question);
+  } catch (err) {
+    log.error({ err, threadId }, 'could not record the thread for the sidebar');
+  }
 }
 
 export async function chatRoutes(app: FastifyInstance) {
@@ -73,6 +88,7 @@ export async function chatRoutes(app: FastifyInstance) {
         });
     }
 
+    await recordThread(req.log, userId, threadId, message);
     const trace = startChatTrace({ userId, threadId, route: '/chat' });
 
     try {
@@ -142,6 +158,8 @@ export async function chatRoutes(app: FastifyInstance) {
               : 'The assistant is busy today. Please try again tomorrow.',
         });
     }
+
+    await recordThread(req.log, userId, threadId, message);
 
     res.hijack();
     res.raw.writeHead(200, {
@@ -235,8 +253,11 @@ export async function chatRoutes(app: FastifyInstance) {
     }
   });
 
+  // The sidebar: the user's recent conversations, newest first
+  app.get('/threads', async (req) => listThreads(req.userId));
+
   app.get('/threads/:threadId', async (req) => {
-    const { threadId } = z.object({ threadId: z.string() }).parse(req.params);
+    const { threadId } = z.object({ threadId: z.string().min(1).max(100) }).parse(req.params);
     const userId = req.userId;
     const snapshot = await graph.getState({
       configurable: { thread_id: checkpointThreadId(userId, threadId) },
