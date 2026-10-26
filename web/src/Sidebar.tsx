@@ -62,7 +62,7 @@ export function Sidebar(props: Props) {
                     title={t.title}
                     onClick={() => onOpen(t.threadId)}
                   >
-                    {t.title}
+                    <span className="thread-title">{t.title}</span>
                   </button>
                 </li>
               ))}

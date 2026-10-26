@@ -218,30 +218,49 @@ button:disabled {
 }
 
 .thread-group h2 {
-  padding: 4px 8px;
+  padding: 4px 10px 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--faded);
 }
 
 .thread-group ul {
+  display: grid;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* One row per conversation: a marker dot, then the title fading out at the edge */
 .thread-link {
-  display: block;
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  overflow: hidden;
-  padding: 7px 8px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  font-size: 14px;
+  font-size: 14.5px;
+  line-height: 20px;
   text-align: left;
-  text-overflow: ellipsis;
+}
+
+.thread-link::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid color-mix(in srgb, var(--faded) 70%, transparent);
+  border-radius: 50%;
+}
+
+.thread-title {
+  overflow: hidden;
   white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 
 .thread-link:hover {
@@ -249,9 +268,20 @@ button:disabled {
 }
 
 .thread-link[aria-current='page'] {
-  background: var(--paper);
-  box-shadow: inset 2px 0 0 var(--ink);
   font-weight: 500;
+}
+
+.thread-link[aria-current='page']::before {
+  border-color: var(--ink-blue);
+  background: var(--ink-blue);
+}
+
+@media (forced-colors: active) {
+  .thread-link[aria-current='page']::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+    border-color: CanvasText;
+  }
 }
 
 .sidebar-foot {
