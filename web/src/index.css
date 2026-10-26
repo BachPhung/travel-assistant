@@ -122,50 +122,6 @@ button:disabled {
   color: var(--faded);
 }
 
-/* ── Sign-in ─────────────────────────────────────────────────────────── */
-
-.signin {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  max-width: 40rem;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding: 12vh var(--gutter) var(--gutter);
-}
-
-.signin h1 {
-  margin-top: 20px;
-  font: 600 clamp(32px, 6vw, 48px) / 1.08 var(--serif);
-  font-optical-sizing: auto;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.lede {
-  max-width: 34rem;
-  font-size: 18px;
-  color: var(--faded);
-}
-
-.fineprint {
-  font-size: 14px;
-  color: var(--faded);
-}
-
-/* The places the guides cover, as a sentence: a list of names, not a feature grid */
-.coverage {
-  max-width: var(--measure);
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--faded);
-}
-
-.coverage-city {
-  color: var(--ink);
-}
-
 /* ── App shell: conversations on the left, the open one on the right ── */
 
 .shell {

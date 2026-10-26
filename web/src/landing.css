@@ -1,0 +1,241 @@
+/* The signed-out page. The passport page of city stamps is the one loud element: it says
+   what the guides cover in the same visual language the chat uses for sources. */
+
+.landing {
+  --visa: #e6eeec;
+  --guilloche: color-mix(in srgb, var(--ink-blue) 9%, transparent);
+  --page: min(1160px, 100%);
+
+  min-height: 100dvh;
+}
+
+@media (prefers-color-scheme: dark) {
+  .landing {
+    --visa: #18222a;
+    --guilloche: color-mix(in srgb, var(--ink-blue) 8%, transparent);
+  }
+}
+
+.landing-head,
+.hero,
+.proof {
+  width: var(--page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.landing-head {
+  padding-block: 28px;
+}
+
+/* ── Hero: the promise on the left, the passport page on the right ─────── */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 88px);
+  padding-block: clamp(32px, 8vh, 96px) clamp(56px, 10vh, 112px);
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.hero h1 {
+  font: 600 clamp(40px, 5.4vw, 68px) / 1.02 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 30rem;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--faded);
+}
+
+.landing-cta {
+  margin-top: 10px;
+  padding: 14px 24px;
+  font-size: 16px;
+}
+
+.landing-cta:hover {
+  background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+}
+
+.fineprint {
+  font-size: 14px;
+  color: var(--faded);
+}
+
+/* ── The passport page ───────────────────────────────────────────────── */
+
+.visa {
+  margin: 0;
+}
+
+/* Security-paper guilloche: two families of fine rings, faint enough to sit behind ink */
+.visa-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 20px 12px;
+  min-height: 440px;
+  margin: 0;
+  padding: clamp(24px, 4vw, 40px) clamp(12px, 1.5vw, 20px);
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px 14px 14px 6px;
+  background:
+    repeating-radial-gradient(circle at 0 100%, transparent 0 13px, var(--guilloche) 13px 14px),
+    repeating-radial-gradient(circle at 100% 0, transparent 0 13px, var(--guilloche) 13px 14px),
+    var(--visa);
+  box-shadow: inset 10px 0 18px -14px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.visa figcaption {
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--faded);
+}
+
+.visa-stamp {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  color: var(--stamp-ink);
+  font-family: var(--condensed);
+  line-height: 1.12;
+  text-align: center;
+  animation: visa-land 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.visa-box {
+  padding: 8px 14px 7px;
+  border: 2.5px solid var(--stamp-ink);
+  border-radius: 6px;
+  outline: 1px solid var(--stamp-ink);
+  outline-offset: 2px;
+}
+
+.visa-round {
+  width: 104px;
+  aspect-ratio: 1;
+  padding: 12px;
+  border: 2.5px solid var(--stamp-ink);
+  border-radius: 50%;
+  outline: 1px solid var(--stamp-ink);
+  outline-offset: 3px;
+}
+
+.visa-ticket {
+  padding: 8px 16px;
+  border: 2px dashed var(--stamp-ink);
+  border-radius: 3px;
+}
+
+.visa-ticket .stamp-country {
+  justify-self: stretch;
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid var(--stamp-ink);
+}
+
+.visa-stamp .stamp-city {
+  font-size: 18px;
+}
+
+.visa-stamp .stamp-country {
+  font-size: 13px;
+}
+
+/* The one orchestrated moment: the stamps land one after another as the page opens */
+@keyframes visa-land {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+/* ── Proof: one real answer, rendered by the chat's own component ─────── */
+
+.proof {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(32px, 6vw, 88px);
+  padding-block: clamp(48px, 9vh, 96px);
+  border-top: 1px solid var(--rule);
+}
+
+.proof-copy {
+  display: grid;
+  gap: 14px;
+  max-width: 26rem;
+}
+
+.proof h2 {
+  font: 600 clamp(26px, 3vw, 34px) / 1.12 var(--serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.proof-copy p {
+  font-size: 17px;
+  color: var(--faded);
+}
+
+.proof-example {
+  padding: 4px clamp(18px, 3vw, 32px) 20px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper-raised);
+}
+
+.proof-example .question {
+  margin-top: 20px;
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .proof {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .visa-page {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .visa-page {
+    gap: 14px 10px;
+  }
+
+  .visa-round {
+    width: 100px;
+  }
+
+  .visa-stamp .stamp-city {
+    font-size: 16px;
+  }
+
+  .visa-stamp .stamp-country {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visa-stamp {
+    animation: none;
+  }
+}
