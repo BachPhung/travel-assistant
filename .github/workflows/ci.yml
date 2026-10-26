@@ -19,16 +19,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/package-lock.json
       - run: npm ci
+      # Before lint: the root eslint config type-checks infra/*.ts, which needs aws-cdk-lib
+      - name: Install infra dependencies
+        working-directory: infra
+        run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       # - run: npm run format:check   # enable once the repo has been formatted
       - name: Infra typecheck
         working-directory: infra
-        run: npm ci && npm run typecheck
+        run: npm run typecheck
 
   eval:
     runs-on: ubuntu-latest
@@ -52,8 +61,8 @@ jobs:
       AUTH_ISSUER: https://example.com
       AUTH_CLIENT_ID: dummy
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Ingest data/docs
