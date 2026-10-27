@@ -3,12 +3,10 @@ import { SQSClient, ReceiveMessageCommand, DeleteMessageCommand } from '@aws-sdk
 import { S3Client, GetObjectCommand, NoSuchKey } from '@aws-sdk/client-s3';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
-import { ingestDocument, removeDocument } from './ingest.js';
 import { closeVectorStore } from './vector-store.js';
 import { runMigrations } from './migrate.js';
 import { onShutdown } from './shutdown.js';
-import { classifyKey } from './image-refs.ts';
-import { sourcesReferencing } from './images.ts';
+import { handleS3Message } from './s3-events.ts';
 import { mediaStoreFromEnv } from './media.ts';
 
 const QUEUE_URL = z.url().parse(process.env.INGEST_QUEUE_URL);
@@ -41,27 +39,6 @@ async function receiveMessages() {
   }
 }
 
-const S3Event = z.object({
-  Records: z.array(
-    z.object({
-      eventName: z.string(),
-      s3: z.object({
-        bucket: z.object({ name: z.string() }),
-        object: z.object({ key: z.string() }),
-      }),
-    }),
-  ),
-});
-
-// SQS bodies are raw strings; a malformed one should be skipped, not crash the worker
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 // Fails at startup in production without MEDIA_BUCKET: deploy the infra of this lesson first
 const media = mediaStoreFromEnv();
 
@@ -76,54 +53,6 @@ async function readObject(bucket: string, key: string): Promise<Uint8Array | nul
   }
 }
 
-async function readText(bucket: string, key: string): Promise<string | null> {
-  const bytes = await readObject(bucket, key);
-  return bytes ? new TextDecoder().decode(bytes) : null;
-}
-
-/** Everything ingestDocument needs for one guide: country/city from "country_city.md" */
-function guideInput(bucket: string, source: string, text: string) {
-  const [country = '', city = ''] = (source.split('/').at(-1) ?? '')
-    .replace(/\.md$/, '')
-    .split('_');
-  return {
-    source,
-    text,
-    extra: { country, city },
-    readImage: (key: string) => readObject(bucket, key),
-    media,
-  };
-}
-
-const log = (result: unknown) => console.log(JSON.stringify(result));
-
-async function handle(body: string) {
-  const parsed = S3Event.safeParse(parseJson(body));
-  if (!parsed.success) {
-    console.warn('Skip messsages is NOT S3 event');
-    return;
-  }
-  for (const r of parsed.data.Records) {
-    const key = decodeURIComponent(r.s3.object.key.replace(/\+/g, ' '));
-    const bucket = r.s3.bucket.name;
-    const kind = classifyKey(key);
-
-    if (kind === 'image') {
-      for (const source of await sourcesReferencing(key)) {
-        const text = await readText(bucket, source);
-        if (text !== null) log(await ingestDocument(guideInput(bucket, source, text)));
-      }
-      continue;
-    }
-    if (r.eventName.startsWith('ObjectRemoved')) {
-      await removeDocument(key);
-      continue;
-    }
-    const text = await readText(bucket, key);
-    if (text !== null) log(await ingestDocument(guideInput(bucket, key, text)));
-  }
-}
-
 async function pollLoop() {
   while (running) {
     console.log('Start polling');
@@ -131,7 +60,7 @@ async function pollLoop() {
 
     for (const m of Messages) {
       try {
-        await handle(m.Body!);
+        await handleS3Message(m.Body!, readObject, media);
         await sqs.send(
           new DeleteMessageCommand({ QueueUrl: QUEUE_URL, ReceiptHandle: m.ReceiptHandle! }),
         );

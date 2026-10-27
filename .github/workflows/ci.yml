@@ -34,6 +34,7 @@ jobs:
         run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test:api
       # - run: npm run format:check   # enable once the repo has been formatted
       - name: Infra typecheck
         working-directory: infra

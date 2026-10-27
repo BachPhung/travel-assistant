@@ -1,8 +1,8 @@
 import Fastify from 'fastify';
 import { env } from './env.ts';
 import { pool } from './db.ts';
-import { z } from 'zod';
 import { chatRoutes } from './chat-routes.ts';
+import { errorHandler } from './error-handler.ts';
 import { runMigrations } from './migrate.ts';
 import { authPlugin } from './auth.ts';
 import { limitsPlugin } from './rate-limits.ts';
@@ -18,18 +18,7 @@ const app = Fastify({
   trustProxy: (_address, hop) => hop < 2,
 });
 
-app.setErrorHandler((error, request, reply) => {
-  if (error instanceof z.ZodError) {
-    return reply.status(400).send({
-      error: 'Validation error',
-      issues: error.issues,
-    });
-  }
-  request.log.error(error);
-  return reply.status(500).send({
-    error: 'Internal server error',
-  });
-});
+app.setErrorHandler(errorHandler);
 
 app.get('/health', async (_, reply) => {
   await pool.query('SELECT 1');
