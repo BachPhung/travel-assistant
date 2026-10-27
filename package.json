@@ -9,7 +9,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit",
-    "test": "node --import tsx --test \"src/**/*.test.ts\" && TSX_TSCONFIG_PATH=web/tsconfig.app.json node --import tsx --test \"web/src/**/*.test.ts\"",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "node --experimental-test-module-mocks --import tsx --test \"src/**/*.test.ts\"",
+    "test:web": "TSX_TSCONFIG_PATH=web/tsconfig.app.json node --import tsx --test \"web/src/**/*.test.ts\"",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "migrate:create": "db-migrate create",
@@ -34,6 +36,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": ">=22.3"
+  },
   "bugs": {
     "url": "https://github.com/BachPhung/travel-assistant/issues"
   },

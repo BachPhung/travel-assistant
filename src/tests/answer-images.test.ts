@@ -1,7 +1,10 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apiAnswerText, imagesUsed } from '../answer-images.ts';
 import type { ImageInfo } from '../images.ts';
+
+// images.ts opens the DB pool, which needs the database settings: not used by these helpers
+mock.module('../images.ts', { namedExports: { findImages: () => Promise.resolve([]) } });
+const { apiAnswerText, imagesUsed } = await import('../answer-images.ts');
 
 const image = (id: number): ImageInfo => ({
   id,
