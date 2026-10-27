@@ -1,0 +1,40 @@
+[
+  {
+    "text": "[image:42]",
+    "ids": [
+      42
+    ]
+  },
+  {
+    "text": "[image:42] rồi [image:42] và [image:7]",
+    "ids": [
+      42,
+      7
+    ]
+  },
+  {
+    "text": "[image:0]",
+    "ids": [],
+    "note": "ids start at 1"
+  },
+  {
+    "text": "[image:042]",
+    "ids": [],
+    "note": "no leading zero: one id, one spelling"
+  },
+  {
+    "text": "[image:42 \"Hồ Gươm\"]",
+    "ids": [],
+    "note": "markers carry no text"
+  },
+  {
+    "text": "[image:4",
+    "ids": [],
+    "note": "cut mid-stream"
+  },
+  {
+    "text": "Xem [vietnam_hanoi.md]",
+    "ids": [],
+    "note": "a citation, not an image"
+  }
+]

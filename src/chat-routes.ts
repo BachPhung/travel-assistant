@@ -15,8 +15,9 @@ import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 import { env } from './env.js';
 import { listThreads, touchThread } from './threads.js';
+import { allowlistFor, apiAnswerText } from './answer-images.js';
 
-type StreamEvent = 'status' | 'token' | 'done' | 'error';
+type StreamEvent = 'status' | 'token' | 'images' | 'done' | 'error';
 
 const REQUEST_TIMEOUT_MS = env.CHAT_TIMEOUT_MS; // whole graph: rewrite, retrieve, grade, generate, remember
 
@@ -39,6 +40,12 @@ const isString = (value: unknown): value is string => typeof value === 'string';
 const checkpointThreadId = (userId: string, threadId: string) => `${userId}:${threadId}`;
 
 // Checkpoint values are untyped (`any`), so narrow them instead of trusting the shape
+function answerImagesOf(values: unknown): Record<string, unknown> {
+  if (typeof values !== 'object' || values === null || !('answerImages' in values)) return {};
+  const { answerImages } = values;
+  return typeof answerImages === 'object' && answerImages !== null ? { ...answerImages } : {};
+}
+
 function messagesOf(values: unknown): BaseMessage[] {
   if (typeof values !== 'object' || values === null || !('messages' in values)) return [];
   const { messages } = values;
@@ -110,7 +117,7 @@ export async function chatRoutes(app: FastifyInstance) {
       trace.finish('ok');
 
       return {
-        answer: last?.text,
+        answer: apiAnswerText(last?.text ?? ''),
         sources: [...new Set(result.docs.map((d): unknown => d.metadata.source).filter(isString))],
         traceId: trace.traceId(), // frontend sends it back when the user clicks 👍/👎
       };
@@ -206,7 +213,15 @@ export async function chatRoutes(app: FastifyInstance) {
         if (mode === 'updates') {
           // An update may also be an OverwriteValue wrapper; only a plain array is the docs list
           const graded = payload.grade?.docs;
-          if (Array.isArray(graded)) docs = graded;
+          if (Array.isArray(graded)) {
+            docs = graded;
+            // Before the first token: the images the answer may place. A retried search sends it again
+            const images = await allowlistFor(graded).catch((err: unknown) => {
+              req.log.error({ err }, 'could not load answer images'); // the answer still works, without images
+              return [];
+            });
+            send('images', { images });
+          }
           const node = Object.keys(payload)[0];
           const label =
             node === 'grade' && Array.isArray(graded) && graded.length === 0
@@ -263,9 +278,11 @@ export async function chatRoutes(app: FastifyInstance) {
       configurable: { thread_id: checkpointThreadId(userId, threadId) },
     });
 
-    return messagesOf(snapshot.values).map((m) => ({
-      role: m.type === 'human' ? 'user' : 'assistant',
-      text: m.text,
-    }));
+    const imagesByAnswer = answerImagesOf(snapshot.values);
+    return messagesOf(snapshot.values).map((m) =>
+      m.type === 'human'
+        ? { role: 'user', text: m.text }
+        : { role: 'assistant', text: m.text, images: (m.id && imagesByAnswer[m.id]) || [] },
+    );
   });
 }

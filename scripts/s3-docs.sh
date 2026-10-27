@@ -117,7 +117,19 @@ cmd_upload() {
 
 cmd_sync() {
   require_login
-  # Only changed files are uploaded; unchanged ones would be skipped by the worker anyway
+  # S3 event filters and the image refs are case-sensitive: IMG_1.JPG would never be ingested
+  local upper
+  upper="$(find "$DOCS_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+    ! \( -name '*.jpg' -o -name '*.jpeg' -o -name '*.png' -o -name '*.webp' \))"
+  if [ -n "$upper" ]; then
+    fail "Rename these to a lowercase extension first:"
+    printf '%s\n' "$upper" | sed 's/^/  /' >&2
+    return 1
+  fi
+  # Only changed files are uploaded; unchanged ones would be skipped by the worker anyway.
+  # Images first, so a guide's images are already there when its .md is ingested
+  aws_ s3 sync "$DOCS_DIR" "s3://$BUCKET/$PREFIX" --exclude '*' \
+    --include '*.jpg' --include '*.jpeg' --include '*.png' --include '*.webp'
   aws_ s3 sync "$DOCS_DIR" "s3://$BUCKET/$PREFIX" --exclude '*' --include '*.md'
   info "Sync finished"
 }

@@ -1,12 +1,15 @@
 import 'dotenv/config';
 import { SQSClient, ReceiveMessageCommand, DeleteMessageCommand } from '@aws-sdk/client-sqs';
-import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, NoSuchKey } from '@aws-sdk/client-s3';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { ingestDocument, removeDocument } from './ingest.js';
 import { closeVectorStore } from './vector-store.js';
 import { runMigrations } from './migrate.js';
 import { onShutdown } from './shutdown.js';
+import { classifyKey } from './image-refs.ts';
+import { sourcesReferencing } from './images.ts';
+import { mediaStoreFromEnv } from './media.ts';
 
 const QUEUE_URL = z.url().parse(process.env.INGEST_QUEUE_URL);
 const sqs = new SQSClient({});
@@ -59,6 +62,41 @@ function parseJson(text: string): unknown {
   }
 }
 
+// Fails at startup in production without MEDIA_BUCKET: deploy the infra of this lesson first
+const media = mediaStoreFromEnv();
+
+/** The object's bytes, or null when it isn't in the bucket */
+async function readObject(bucket: string, key: string): Promise<Uint8Array | null> {
+  try {
+    const obj = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    return (await obj.Body?.transformToByteArray()) ?? null;
+  } catch (err) {
+    if (err instanceof NoSuchKey) return null; // deleted: not an error
+    throw err; // permissions, network: let SQS retry
+  }
+}
+
+async function readText(bucket: string, key: string): Promise<string | null> {
+  const bytes = await readObject(bucket, key);
+  return bytes ? new TextDecoder().decode(bytes) : null;
+}
+
+/** Everything ingestDocument needs for one guide: country/city from "country_city.md" */
+function guideInput(bucket: string, source: string, text: string) {
+  const [country = '', city = ''] = (source.split('/').at(-1) ?? '')
+    .replace(/\.md$/, '')
+    .split('_');
+  return {
+    source,
+    text,
+    extra: { country, city },
+    readImage: (key: string) => readObject(bucket, key),
+    media,
+  };
+}
+
+const log = (result: unknown) => console.log(JSON.stringify(result));
+
 async function handle(body: string) {
   const parsed = S3Event.safeParse(parseJson(body));
   if (!parsed.success) {
@@ -67,18 +105,22 @@ async function handle(body: string) {
   }
   for (const r of parsed.data.Records) {
     const key = decodeURIComponent(r.s3.object.key.replace(/\+/g, ' '));
-    if (!key.endsWith('.md')) continue;
+    const bucket = r.s3.bucket.name;
+    const kind = classifyKey(key);
 
-    if (r.eventName.startsWith('ObjectRemoved')) {
-      await removeDocument(key);
-      console.log(JSON.stringify({ source: key, status: 'removed' }));
+    if (kind === 'image') {
+      for (const source of await sourcesReferencing(key)) {
+        const text = await readText(bucket, source);
+        if (text !== null) log(await ingestDocument(guideInput(bucket, source, text)));
+      }
       continue;
     }
-
-    const obj = await s3.send(new GetObjectCommand({ Bucket: r.s3.bucket.name, Key: key }));
-    const text = await obj.Body!.transformToString();
-    const [country = '', city = ''] = key.split('/').at(-1)!.replace('.md', '').split('_');
-    console.log(JSON.stringify(await ingestDocument(key, text, { country, city })));
+    if (r.eventName.startsWith('ObjectRemoved')) {
+      await removeDocument(key);
+      continue;
+    }
+    const text = await readText(bucket, key);
+    if (text !== null) log(await ingestDocument(guideInput(bucket, key, text)));
   }
 }
 

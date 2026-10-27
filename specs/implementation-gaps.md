@@ -4,27 +4,24 @@ Places where the code does not yet do what a node says. Not canonical: see [READ
 
 ## Ingest consistency
 
-All rows are against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md). Today they are safe only while one worker runs and nobody uploads the same guide twice within a few minutes.
+All rows are against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md). Runs for the same guide no longer overlap. A run that waits more than 15 seconds for another run's lock fails on the pool's statement timeout and is retried by SQS after 5 minutes, using up one of its 3 attempts.
 
 | Date | Rule | Code today | Planned fix |
 |------|------|------------|-------------|
-| 2026-10-27 | One Run per Guide | `withSourceLock` (`src/ingest.ts`) exists but nothing calls it; two workers can ingest the same guide at once and interleave its passages | Wrap each guide run, and each re-ingest triggered by an image, in the lock |
 | 2026-10-27 | Event Lifetime | `src/worker.ts` receives up to 5 messages and processes them one after another; their 5-minute visibility starts at receipt, so a slow batch (Voyage 429) lets later messages reappear for the other worker while still queued here | Receive 1 message at a time; extend visibility every 2 minutes while a run is going |
 | 2026-10-27 | Latest State Wins | A deletion event removes the guide without checking the docs store; a delete then re-upload delivered out of order removes a guide that exists | Before acting, check whether the guide exists in the docs store (HeadObject) and ingest or remove by that, ignoring the event kind |
-| 2026-10-27 | No Gaps | `ingestDocument` deletes the old passages before embedding the new ones, and writes passages and the ingest record in separate steps; during embedding the guide answers nothing, and a failed embedding leaves it empty until a retry succeeds | Embed first, then swap passages and write the ingest record (and image list) in one transaction |
+| 2026-10-27 | No Gaps | New passages are embedded before anything is deleted, and the image list and ingest record are written in one transaction; but deleting and adding passages happen outside that transaction, so a failure between them leaves the guide with no passages until a retry succeeds | Swap passages in the same transaction as the ingest record |
 
 Not chosen for now, revisit if workers grow past 2 or waiting on the lock slows ingest: an optimistic commit (write the ingest record only if its version is still the one the run started from), or an S3 → EventBridge → SQS FIFO queue grouped by guide key.
 
 ## Guide images
 
-Against [Guide Images](features/guide-images.md) and [Guide Image](concepts/guide-image.md). The feature is being built; nothing is shown to users yet.
+Against [Guide Images](features/guide-images.md) and [Guide Image](concepts/guide-image.md). Works locally end to end; not deployed.
 
 | Date | Rule | Code today |
 |------|------|------------|
-| 2026-10-27 | In a Guide | The worker does not read image references yet; S3 sends events for `.md` only; `scripts/s3-docs.sh` uploads and syncs `.md` only |
-| 2026-10-27 | Identity | `findBySha` in `src/images.ts` queries a `hash` column; the column is `sha256` |
-| 2026-10-27 | In an Answer | `findImages` in `src/images.ts` is unfinished (no id selected, no parameters, no return); no `images` event, offered set, or stored per-answer images yet |
-| 2026-10-27 | Served Variants | No `/media/*` route on the site yet |
+| 2026-10-27 | In a Guide | S3 sends events for `.md` only, so uploading a missing image ingests nothing on AWS; `scripts/s3-docs.sh upload` accepts `.md` only (`sync` uploads images first, then `.md`) |
+| 2026-10-27 | Served Variants | No media bucket, `MEDIA_BUCKET` setting or `/media/*` route on AWS yet (local dev serves `data/media` through Vite). The worker refuses to start in production without `MEDIA_BUCKET`, so deploy the infra before this code |
 
 ## Other
 

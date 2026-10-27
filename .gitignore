@@ -8,3 +8,6 @@ dist
 infra/node_modules
 infra/cdk.out
 infra/.db-snapshot
+
+# WebP variants written by local ingest (src/media.ts)
+data/media/
