@@ -109,6 +109,7 @@ export function useChat(onSignedOut: () => void) {
       for await (const ev of streamChat(threadId, text, controller.signal)) {
         if (ev.type === 'status') patchLast(() => ({ status: ev.label }));
         if (ev.type === 'images') patchLast(() => ({ images: ev.images }));
+        if (ev.type === 'reset') patchLast(() => ({ text: '' }));
         if (ev.type === 'token') patchLast((m) => ({ text: m.text + ev.text, status: undefined }));
         if (ev.type === 'done') {
           patchLast(() => ({

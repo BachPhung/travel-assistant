@@ -7,6 +7,7 @@ import { ImageRef } from './image-markers.ts';
 const StreamEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('status'), label: z.string() }),
   z.object({ type: z.literal('token'), text: z.string() }),
+  z.object({ type: z.literal('reset') }), // the text so far came before a tool call: drop it
   z.object({ type: z.literal('images'), images: z.array(ImageRef).max(12) }),
   z.object({
     type: z.literal('done'),

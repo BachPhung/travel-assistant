@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { ChatAnthropic } from '@langchain/anthropic';
+import { weatherTools } from './tools/weather.js';
 
 const ANSWER_MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5';
 const FAST_MODEL = process.env.ANTHROPIC_FAST_MODEL ?? 'claude-haiku-4-5';
@@ -10,15 +11,18 @@ const BACKUP_MODEL = 'claude-haiku-4-5';
 // still leaves time for the backup to answer.
 const MODEL_TIMEOUT = { timeout: 20_000 };
 
+// The prompt keeps answers under 250 words; Vietnamese takes ~3.3 tokens a word, so 2000 leaves room
+const ANSWER_MAX_TOKENS = 2000;
+
 const primary = new ChatAnthropic({
   model: ANSWER_MODEL,
-  maxTokens: 1024,
+  maxTokens: ANSWER_MAX_TOKENS,
   maxRetries: 1,
   clientOptions: MODEL_TIMEOUT,
 });
 const backup = new ChatAnthropic({
   model: BACKUP_MODEL,
-  maxTokens: 1024,
+  maxTokens: ANSWER_MAX_TOKENS,
   maxRetries: 1,
   clientOptions: MODEL_TIMEOUT,
 });
@@ -35,6 +39,11 @@ class NonStreamingChatAnthropic extends ChatAnthropic {
 // Known limit: if the primary fails mid-stream, /chat/stream has already sent part of its answer
 // and the backup's answer follows it. Rare (most failures happen before the first token).
 export const llm = primary.withFallbacks([backup]);
+
+// The same pair with the tools bound, for the answer step's tool loop
+export const answerLlmWithTools = primary
+  .bindTools(weatherTools)
+  .withFallbacks([backup.bindTools(weatherTools)]);
 
 // The raw primary model, for code that needs bindTools / withStructuredOutput (no fallback)
 export const answerModel = primary;

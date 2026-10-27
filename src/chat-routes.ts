@@ -16,8 +16,9 @@ import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 import { env } from './env.js';
 import { listThreads, touchThread } from './threads.js';
 import { allowlistFor, apiAnswerText } from './answer-images.js';
+import { ROUND_TAG_PREFIX } from './answer-with-tools.js';
 
-type StreamEvent = 'status' | 'token' | 'images' | 'done' | 'error';
+type StreamEvent = 'status' | 'token' | 'reset' | 'images' | 'done' | 'error';
 
 const REQUEST_TIMEOUT_MS = env.CHAT_TIMEOUT_MS; // whole graph: rewrite, retrieve, grade, generate, remember
 
@@ -38,6 +39,14 @@ const ChatBody = z.object({
 const isString = (value: unknown): value is string => typeof value === 'string';
 
 const checkpointThreadId = (userId: string, threadId: string) => `${userId}:${threadId}`;
+
+/** Which model call of the answer step a streamed chunk belongs to (stream metadata is untyped) */
+function roundOf(tags: unknown): string {
+  const found = Array.isArray(tags)
+    ? tags.find((t): t is string => typeof t === 'string' && t.startsWith(ROUND_TAG_PREFIX))
+    : undefined;
+  return found ?? 'untagged';
+}
 
 // Checkpoint values are untyped (`any`), so narrow them instead of trusting the shape
 function answerImagesOf(values: unknown): Record<string, unknown> {
@@ -209,6 +218,11 @@ export async function chatRoutes(app: FastifyInstance) {
 
       let usage: UsageMetadata | undefined;
       let docs: Document[] = [];
+      // The answer step may call tools first: text from such a turn is withdrawn, not kept.
+      // Turns are told apart by the round tag answerWithTools puts on each model call.
+      let turn: string | undefined;
+      let turnHasText = false;
+      const toolTurns = new Set<string>();
       for await (const [mode, payload] of stream) {
         if (mode === 'updates') {
           // An update may also be an OverwriteValue wrapper; only a plain array is the docs list
@@ -233,11 +247,25 @@ export async function chatRoutes(app: FastifyInstance) {
           continue;
         }
         const [chunk, meta] = payload;
-        if (meta.langgraph_node !== 'generate') continue;
+        if (meta.langgraph_node !== 'generate' || chunk.type === 'tool') continue;
         if (AIMessageChunk.isInstance(chunk) && chunk.usage_metadata) {
           usage = addUsage(usage, chunk.usage_metadata);
         }
-        if (!chunk.text) continue;
+        const round = roundOf(meta.tags);
+        if (round !== turn) {
+          turn = round;
+          turnHasText = false;
+        }
+        if (AIMessageChunk.isInstance(chunk) && chunk.tool_call_chunks?.length) {
+          if (!toolTurns.has(round)) {
+            toolTurns.add(round);
+            if (turnHasText) send('reset', {});
+            send('status', { label: 'Checking the weather…' });
+          }
+          continue;
+        }
+        if (!chunk.text || toolTurns.has(round)) continue;
+        turnHasText = true;
         trace.markFirstToken();
         send('token', { text: chunk.text });
       }

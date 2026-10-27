@@ -24,6 +24,7 @@ How to read and change it: [README](README.md). Code that does not match yet: [I
 | [Sign-In](features/sign-in.md) | Google sign-in with PKCE, 1-hour access tokens, and the API's token check. |
 | [Thread History](features/thread-history.md) | The 50 newest threads, grouped by day, reopened and continued. |
 | [User Memory](features/user-memory.md) | Lasting facts an account states, kept per topic and used in every answer. |
+| [Weather Lookup](features/weather-lookup.md) | Live forecast and monthly climate from Open-Meteo, called by the answer model as tools. |
 
 ## Constraints
 | Node | Description |
