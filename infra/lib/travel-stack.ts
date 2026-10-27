@@ -23,7 +23,13 @@ export interface TravelStackProps extends StackProps {
   auth: { issuer: string; clientId: string };
   /** The long-lived zone from the TravelDns stack: the ALB's origin name and certificate live in it */
   zone: route53.IHostedZone;
+  /** From the long-lived TravelWeb stack, which serves it at /media/* */
+  mediaBucket: s3.IBucket;
 }
+
+// What the worker ingests: guides, and the images they reference (lowercase, as src/image-refs.ts
+// accepts them). A missing image uploaded later ingests the guides that reference it again.
+const INGEST_SUFFIXES = ['.md', '.jpg', '.jpeg', '.png', '.webp'];
 
 export class TravelStack extends Stack {
   constructor(scope: Construct, id: string, props: TravelStackProps) {
@@ -100,7 +106,9 @@ export class TravelStack extends Stack {
       autoDeleteObjects: true,
     });
     for (const event of [s3.EventType.OBJECT_CREATED, s3.EventType.OBJECT_REMOVED]) {
-      bucket.addEventNotification(event, new s3n.SqsDestination(queue), { suffix: '.md' });
+      for (const suffix of INGEST_SUFFIXES) {
+        bucket.addEventNotification(event, new s3n.SqsDestination(queue), { suffix });
+      }
     }
 
     // Secrets:
@@ -206,11 +214,13 @@ export class TravelStack extends Stack {
         ...environment,
         SERVICE_NAME: 'travel-worker',
         INGEST_QUEUE_URL: queue.queueUrl,
+        MEDIA_BUCKET: props.mediaBucket.bucketName,
       },
       secrets,
     });
 
     bucket.grantRead(worker.taskDefinition.taskRole);
+    props.mediaBucket.grantPut(worker.taskDefinition.taskRole);
 
     // On `cdk destroy`, autoDeleteObjects empties the bucket, which sends ObjectRemoved events to
     // the queue. A live worker would then delete those documents from the DB BEFORE the final

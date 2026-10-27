@@ -59,6 +59,9 @@ function handler(event) {
  * every push to main), not by CDK, so the stack never needs a built web/dist to synth.
  */
 export class WebStack extends Stack {
+  /** Resized answer images, written by the ingest worker in TravelRagDev */
+  readonly mediaBucket: s3.IBucket;
+
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props);
 
@@ -70,13 +73,24 @@ export class WebStack extends Stack {
       autoDeleteObjects: true,
     });
 
+    // Here, not with the worker: the database `infra:up` restores remembers which images are
+    // already encoded and never encodes them again, so the files must outlive `infra:down`.
+    // Destroying this stack loses them; changing ENCODER in src/media.ts encodes them all again.
+    // TravelRagDev imports its name and ARN: while that stack is up, this bucket can't be replaced.
+    this.mediaBucket = new s3.Bucket(this, 'Media', {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
     const securityHeaders = new cloudfront.ResponseHeadersPolicy(this, 'SecurityHeaders', {
       securityHeadersBehavior: {
         contentSecurityPolicy: {
           contentSecurityPolicy: [
             "default-src 'self'",
             `connect-src 'self' ${props.authOrigins.join(' ')}`,
-            // Answers may show images later: only ones this site serves, never a model-written URL
+            // Answer images come from /media on this site, never from a model-written URL
             "img-src 'self' data:",
             // Vite inlines the smallest font subsets as data: URLs
             "font-src 'self' data:",
@@ -137,7 +151,14 @@ export class WebStack extends Stack {
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
         },
-        // Later, images in answers: '/media/*' → a bucket of resized images, cached for a year
+        // Answer images: the URL path is the object key (media/<version>/<hash>-<width>.webp).
+        // Each URL always means the same file, so the worker's year-long immutable Cache-Control holds
+        '/media/*': {
+          origin: origins.S3BucketOrigin.withOriginAccessControl(this.mediaBucket),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+          responseHeadersPolicy: securityHeaders,
+        },
       },
     });
 

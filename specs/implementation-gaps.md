@@ -16,12 +16,11 @@ Not chosen for now, revisit if workers grow past 2 or waiting on the lock slows 
 
 ## Guide images
 
-Against [Guide Images](features/guide-images.md) and [Guide Image](concepts/guide-image.md). Works locally end to end; not deployed.
+Against [Guide Images](features/guide-images.md).
 
 | Date | Rule | Code today |
 |------|------|------------|
-| 2026-10-27 | In a Guide | S3 sends events for `.md` only, so uploading a missing image ingests nothing on AWS; `scripts/s3-docs.sh upload` accepts `.md` only (`sync` uploads images first, then `.md`) |
-| 2026-10-27 | Served Variants | No media bucket, `MEDIA_BUCKET` setting or `/media/*` route on AWS yet (local dev serves `data/media` through Vite). The worker refuses to start in production without `MEDIA_BUCKET`, so deploy the infra before this code |
+| 2026-10-27 | In a Guide | `scripts/s3-docs.sh upload` accepts `.md` only, so a missing image can be added on AWS only through `sync` (which uploads images first, then `.md`) |
 
 ## Other
 

@@ -29,7 +29,7 @@ const webCert = new WebCertificateStack(app, 'TravelWebCert', {
   zone: dns.zone,
 });
 
-new WebStack(app, 'TravelWeb', {
+const web = new WebStack(app, 'TravelWeb', {
   env,
   crossRegionReferences: true,
   zone: dns.zone,
@@ -42,4 +42,5 @@ new TravelStack(app, 'TravelRagDev', {
   dbSnapshot,
   auth: { issuer: auth.userPool.userPoolProviderUrl, clientId: auth.client.userPoolClientId },
   zone: dns.zone,
+  mediaBucket: web.mediaBucket,
 });
