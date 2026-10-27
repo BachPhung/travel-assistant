@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, loadHistory, sendFeedback, streamChat } from './api.ts';
+import type { ImageRef } from './image-markers.ts';
 
 export type Message = {
   id: string;
@@ -8,6 +9,7 @@ export type Message = {
   status?: string; // what the server is doing, shown until the first token arrives
   error?: string;
   sources?: string[];
+  images?: ImageRef[]; // the pictures this answer may show, from the server's allowlist
   traceId?: string; // needed to send 👍/👎
   feedback?: 0 | 1;
 };
@@ -106,6 +108,7 @@ export function useChat(onSignedOut: () => void) {
     try {
       for await (const ev of streamChat(threadId, text, controller.signal)) {
         if (ev.type === 'status') patchLast(() => ({ status: ev.label }));
+        if (ev.type === 'images') patchLast(() => ({ images: ev.images }));
         if (ev.type === 'token') patchLast((m) => ({ text: m.text + ev.text, status: undefined }));
         if (ev.type === 'done') {
           patchLast(() => ({

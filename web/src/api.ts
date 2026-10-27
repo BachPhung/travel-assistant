@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { getAccessToken } from './auth.ts';
 import { readSse, type SseMessage } from './sse.ts';
+import { ImageRef } from './image-markers.ts';
 
 // Mirrors the server's SSE contract (src/chat-routes.ts)
 const StreamEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('status'), label: z.string() }),
   z.object({ type: z.literal('token'), text: z.string() }),
+  z.object({ type: z.literal('images'), images: z.array(ImageRef).max(12) }),
   z.object({
     type: z.literal('done'),
     sources: z.array(z.string()),
@@ -16,7 +18,12 @@ const StreamEvent = z.discriminatedUnion('type', [
 
 export type StreamEvent = z.infer<typeof StreamEvent>;
 
-const HistoryMessage = z.object({ role: z.enum(['user', 'assistant']), text: z.string() });
+const HistoryMessage = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string(),
+  // A bad images field loses that answer's pictures, not the whole conversation
+  images: z.array(ImageRef).max(2).optional().catch(undefined),
+});
 export type HistoryMessage = z.infer<typeof HistoryMessage>;
 
 const ThreadSummary = z.object({ threadId: z.string(), title: z.string(), updatedAt: z.string() });

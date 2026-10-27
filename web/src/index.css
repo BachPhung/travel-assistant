@@ -429,6 +429,27 @@ button:disabled {
   font-size: 0.9em;
 }
 
+/* A guide's photo, placed in the answer where the model put its marker */
+.answer-image {
+  display: block;
+  margin: 1rem 0;
+}
+
+.answer-image img {
+  display: block;
+  max-width: 100%;
+  height: auto; /* width/height attributes reserve the box before the file arrives */
+  border-radius: 6px;
+  background: var(--shelf);
+}
+
+.answer-image .caption {
+  display: block;
+  margin-top: 0.4rem;
+  font: 400 14px/1.4 var(--sans);
+  color: var(--faded);
+}
+
 .status {
   font: italic 400 16px/1.5 var(--serif);
   color: var(--faded);
