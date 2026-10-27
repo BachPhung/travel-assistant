@@ -40,8 +40,8 @@ function fakeOpenMeteo(answers: { geocode?: unknown; data?: unknown; status?: nu
   return { urls, restore: () => fetchMock.mock.restore() };
 }
 
-const callTool = async (t: typeof forecastTool | typeof climateTool, args: object) => {
-  const out: unknown = await t.invoke(args);
+const parseOutput = async (pending: Promise<unknown>) => {
+  const out = await pending;
   assert.equal(typeof out, 'string');
   const parsed: unknown = JSON.parse(String(out));
   return parsed;
@@ -50,7 +50,7 @@ const callTool = async (t: typeof forecastTool | typeof climateTool, args: objec
 await test('the forecast uses the place in the asked country, 7 days by default', async () => {
   const api = fakeOpenMeteo({ data: forecastBody });
   try {
-    const out = await callTool(forecastTool, { city: 'Paris', country: 'france' });
+    const out = await parseOutput(forecastTool.invoke({ city: 'Paris', country: 'france' }));
     assert.deepEqual(out, {
       place: 'Paris',
       country: 'France',
@@ -78,11 +78,11 @@ await test('the forecast uses the place in the asked country, 7 days by default'
 await test('a forecast is reused for the same place and range instead of asked again', async () => {
   const api = fakeOpenMeteo({ data: forecastBody });
   try {
-    await callTool(forecastTool, { city: 'Lyon', days: 3 });
+    await parseOutput(forecastTool.invoke({ city: 'Lyon', days: 3 }));
     const asked = api.urls.length;
-    await callTool(forecastTool, { city: 'LYON', days: 3 });
+    await parseOutput(forecastTool.invoke({ city: 'LYON', days: 3 }));
     assert.equal(api.urls.length, asked);
-    await callTool(forecastTool, { city: 'Lyon', days: 4 });
+    await parseOutput(forecastTool.invoke({ city: 'Lyon', days: 4 }));
     assert.ok(api.urls.length > asked, 'another range is a new lookup');
   } finally {
     api.restore();
@@ -92,7 +92,7 @@ await test('a forecast is reused for the same place and range instead of asked a
 await test('an unknown place comes back to the model as an error, not an exception', async () => {
   const api = fakeOpenMeteo({ geocode: {}, data: forecastBody });
   try {
-    const out = await callTool(forecastTool, { city: 'Nowhere', country: 'Atlantis' });
+    const out = await parseOutput(forecastTool.invoke({ city: 'Nowhere', country: 'Atlantis' }));
     assert.deepEqual(out, { error: 'Place not found: "Nowhere" in Atlantis' });
   } finally {
     api.restore();
@@ -102,7 +102,7 @@ await test('an unknown place comes back to the model as an error, not an excepti
 await test('an Open-Meteo HTTP error comes back as an error with its reason', async () => {
   const api = fakeOpenMeteo({ geocode: { reason: 'Rate limited' }, status: 429 });
   try {
-    const out = await callTool(climateTool, { city: 'Oslo', month: 'March' });
+    const out = await parseOutput(climateTool.invoke({ city: 'Oslo', month: 'March' }));
     assert.deepEqual(out, { error: 'Open-Meteo HTTP 429: Rate limited' });
   } finally {
     api.restore();
@@ -112,11 +112,13 @@ await test('an Open-Meteo HTTP error comes back as an error with its reason', as
 await test('the monthly climate covers the last 10 complete years', async () => {
   const api = fakeOpenMeteo({ data: archiveBody });
   try {
-    const out = await callTool(climateTool, {
-      city: 'Paris',
-      country: 'France',
-      month: 'December',
-    });
+    const out = await parseOutput(
+      climateTool.invoke({
+        city: 'Paris',
+        country: 'France',
+        month: 'December',
+      }),
+    );
     const lastYear = new Date().getUTCFullYear() - 1;
     const archive = api.urls.find((u) => u.host === 'archive-api.open-meteo.com');
     assert.equal(archive?.searchParams.get('start_date'), `${lastYear - 9}-01-01`);
