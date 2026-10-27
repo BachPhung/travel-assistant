@@ -61,19 +61,17 @@ type AnswerTextProps = {
 // Links need a click, and open in a new tab without access to this page.
 export function AnswerText({ text, inkOf, images }: AnswerTextProps) {
   const { text: placed, shown } = placeImages(text, images);
-  const rendered = new Set<number>(); // per render, never module-level: StrictMode renders twice
   return (
     <div className="answer-text">
       <Markdown
         disallowedElements={['img']}
         components={{
           a: ({ href, title, children }) => {
-            // Checked again here: the model could write [x](#image-42) itself to get around placeImages
+            // Pure on purpose: StrictMode renders this twice. placeImages already defused links the
+            // model wrote, so an #image- link here is ours; shown is checked again all the same
             if (href?.startsWith(IMAGE_PREFIX)) {
               const image = shown.get(Number(href.slice(IMAGE_PREFIX.length)));
-              if (!image || rendered.has(image.id)) return <span>{children}</span>;
-              rendered.add(image.id);
-              return <AnswerImage image={image} />;
+              return image ? <AnswerImage image={image} /> : <span>{children}</span>;
             }
             if (href?.startsWith(CITE_PREFIX)) {
               const source = href.slice(CITE_PREFIX.length);

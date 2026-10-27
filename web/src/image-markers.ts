@@ -25,11 +25,16 @@ export const imageIdsIn = (text: string): number[] => [
 export const mediaUrl = (img: ImageRef, width: 480 | 1200) =>
   `/media/${img.version}/${img.hash}-${width}.webp`;
 
-/** The first `max` allowlisted markers become empty links that the renderer turns into images */
+/**
+ * The first `max` allowlisted markers become empty links that the renderer turns into images.
+ * Any #image- link already in the text was written by the model, so it is defused first: every
+ * #image- link left afterwards is one of ours, each id at most once.
+ */
 export function placeImages(text: string, allowlist: ImageRef[] = [], max = 2) {
   const allowed = new Map(allowlist.map((r) => [r.id, r]));
   const shown = new Map<number, ImageRef>();
   const placed = text
+    .replace(/#image-/gi, '#')
     .replace(MARKER, (_m, raw: string) => {
       const ref = allowed.get(Number(raw));
       if (!ref || shown.has(ref.id) || shown.size >= max) return '';

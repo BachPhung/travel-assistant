@@ -60,6 +60,11 @@ await test('AnswerText renders exactly one <img> per placed image, on every rend
   }
 });
 
+await test('links to #image- the model wrote are defused before ours are placed', () => {
+  const { text } = placeImages('[x](#image-42) and [y]: #IMAGE-42\n\n[image:42]', [image(42)]);
+  assert.equal(text.match(/#image-42/g)?.length, 1);
+});
+
 await test('a link to #image- the model wrote itself shows no image', () => {
   const html = renderToString(
     createElement(AnswerText, { text: '[x](#image-42)', inkOf: () => 'blue', images: [image(42)] }),
