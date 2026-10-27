@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { getVectorStore, EMBED_DIMS } from '../src/vector-store.js';
 import { ingestDocument } from '../src/ingest.js';
 import { mediaStoreFromEnv } from '../src/media.js';
+import { runMigrations } from '../src/migrate.js';
 
 const docsDir = 'data/docs';
 // No MEDIA_BUCKET locally: resized images are written to data/media
@@ -42,6 +43,8 @@ async function ingestWithRetry(file: string, text: string, attempt = 1) {
   }
 }
 
+// The ingest tables (ingest_log, images, guide_images) come from migrations: CI starts from an empty database
+await runMigrations();
 const store = await getVectorStore();
 await store.createHnswIndex({ dimensions: EMBED_DIMS });
 
