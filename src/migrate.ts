@@ -17,7 +17,7 @@ type ConnectionOptions = {
 };
 
 // db-migrate's pg driver takes discrete fields, not a URL, so split DATABASE_URL once here
-function connectionOptionsFrom(databaseUrl: string): ConnectionOptions {
+export function connectionOptionsFrom(databaseUrl: string): ConnectionOptions {
   const url = new URL(databaseUrl);
   const sslMode = url.searchParams.get('sslmode');
   return {
