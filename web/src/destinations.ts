@@ -31,6 +31,7 @@ export const DESTINATIONS: Place[] = [
   'vietnam_ha-giang.md',
   'vietnam_hanoi.md',
   'vietnam_ho-chi-minh-city.md',
+  'vietnam_long-xuyen.md',
 ].map(placeOf);
 
 // Real questions the guides answer (from data/eval/retrieval.jsonl), one per language mix

@@ -126,49 +126,92 @@ Sydney accommodation is priced high, especially in December–January. Book earl
 
 The Sydney Opera House is a UNESCO World Heritage icon on Bennelong Point. Guided tours run daily, typically 9am–5pm, last about 1 hour and cost approximately A$45–50 for adults. Performance tickets range from ~A$50 to A$300+. The forecourt and outside walkways are free and open at all hours. Tip: book the tour online, and visit at sunset for the best photos.
 
+![Sydney Opera House lit up at night across the harbour](images/sydney/sydney-opera-house-1.jpg)
+
+![Sydney Opera House with a tall ship sailing past](images/sydney/sydney-opera-house-2.jpg)
+
 ### Sydney Harbour Bridge
 
 The Sydney Harbour Bridge can be walked across for free on the eastern pedestrian path, about 30 minutes from The Rocks to Milsons Point. The Pylon Lookout museum costs about A$25–30 and is typically open daily 10am–6pm. BridgeClimb to the top of the arch takes ~3 hours and costs approximately A$270–420 depending on time; twilight climbs are most expensive.
+
+![Sydney Harbour Bridge arching over the harbour](images/sydney/sydney-harbour-bridge-1.jpg)
+
+![Sydney Harbour Bridge seen from Millers Point](images/sydney/sydney-harbour-bridge-2.jpg)
 
 ### Bondi Beach
 
 Bondi Beach is Sydney's most famous beach, a 1 km curve of sand about 30–40 minutes from the CBD by train and bus. It is free and always open; lifeguards patrol year-round in the main section. Bondi Icebergs ocean pool costs about A$10 and is closed on Thursdays for cleaning. Allow half a day. Go early morning to avoid crowds.
 
+![Bondi Beach crowded on a sunny day](images/sydney/bondi-beach-1.jpg)
+
+![Bondi Beach and its lawn seen from the park above](images/sydney/bondi-beach-2.jpg)
+
 ### Bondi to Coogee Coastal Walk
 
 The Bondi to Coogee Coastal Walk in Sydney is a 6 km clifftop path past Tamarama, Bronte and Clovelly beaches and several ocean pools. It is free, open at all hours and takes about 2–3 hours with stops. Expect many stairs and little shade. Bring water, sunscreen and swimwear. Return by bus from Coogee.
+
+![Coastline near Coogee on the Bondi to Coogee walk](images/sydney/bondi-to-coogee-coastal-walk-1.jpg)
+
+![Tamarama Beach on the Bondi to Coogee coastal walk](images/sydney/bondi-to-coogee-coastal-walk-2.jpg)
 
 ### Royal Botanic Garden and Mrs Macquarie's Chair
 
 The Royal Botanic Garden Sydney sits beside the Opera House and is free to enter, typically open daily from 7am until sunset (about 5pm in winter, 8pm in summer). Allow 1–2 hours. Walk to Mrs Macquarie's Chair at the tip of the headland for the classic view of the Opera House and Harbour Bridge together, best at sunrise.
 
+![Harbour path near Mrs Macquarie's Chair, Royal Botanic Garden](images/sydney/royal-botanic-garden-and-mrs-macquarie-s-chair-1.jpg)
+
 ### The Rocks
 
 The Rocks is Sydney's oldest district, with sandstone lanes, historic pubs and The Rocks Markets (Saturday and Sunday, typically 10am–5pm). Entry is free. Allow 1–3 hours. The Museum of Contemporary Art Australia on Circular Quay is free (special exhibitions extra), typically open 10am–5pm, closed Mondays.
+
+![Sandstone buildings in The Rocks, Sydney](images/sydney/the-rocks-1.jpg)
+
+![Circular Quay waterfront next to The Rocks with a cruise ship](images/sydney/the-rocks-2.jpg)
 
 ### Taronga Zoo
 
 Taronga Zoo Sydney shows koalas, kangaroos, platypus and other native animals with harbour views. It is open daily, typically 9:30am–5pm (4:30pm in winter). Adult tickets cost approximately A$50–55, children ~A$30–35; book online for discounts. Allow 3–4 hours. Take the ferry from Circular Quay (~12 min), then the Sky Safari cable car up the hill.
 
+![Sydney skyline and Harbour Bridge seen from Taronga Zoo](images/sydney/taronga-zoo-1.jpg)
+
+![Giraffes at Taronga Zoo with the city behind](images/sydney/taronga-zoo-2.jpg)
+
 ### Manly and Shelly Beach
 
 Manly is a beach suburb reached by a 30-minute ferry from Circular Quay (~A$9–10 by Opal). Walk the Corso to Manly Beach, then 15 minutes south to sheltered Shelly Beach, good for snorkeling and families. Allow half a day. The Manly to Spit Bridge walk (10 km, ~3–4 h) is a quieter alternative to Bondi.
+
+![Shelly Beach and Cabbage Tree Bay in Manly](images/sydney/manly-and-shelly-beach-1.jpg)
+
+![Shelly Beach, Manly, seen from a boat in the bay](images/sydney/manly-and-shelly-beach-2.jpg)
 
 ### Darling Harbour
 
 Darling Harbour in Sydney is a waterfront entertainment area. SEA LIFE Sydney Aquarium and WILD LIFE Sydney Zoo are typically open daily 9:30/10am–5pm; single tickets cost ~A$45–55, combo passes are cheaper online. The Australian National Maritime Museum is free for the main galleries (ships extra, ~A$25). Allow half a day.
 
+![Darling Harbour reflected in the water at night](images/sydney/darling-harbour-1.jpg)
+
+![Darling Quarter promenade at Darling Harbour](images/sydney/darling-harbour-2.jpg)
+
 ### Art Gallery of New South Wales
 
 The Art Gallery of New South Wales in The Domain is free to enter (special exhibitions extra). It is typically open daily 10am–5pm, with late opening until about 10pm on Wednesdays. The modern Sydney Modern building has an underground gallery in a former oil tank. Allow 2–3 hours. A good rainy-day choice.
+
+![Art Gallery of New South Wales main facade](images/sydney/art-gallery-of-new-south-wales-1.jpg)
 
 ### Australian Museum
 
 The Australian Museum, opposite Hyde Park in Sydney, is the country's oldest museum, with dinosaurs, natural history and First Nations galleries. General admission is free; it is typically open daily 10am–5pm. Allow 1–2 hours. Popular with families and on rainy days.
 
+![Australian Museum facade lit by Vivid Sydney projections](images/sydney/australian-museum-1.jpg)
+
 ### Watsons Bay
 
 Watsons Bay is a harbourside village reached by ferry from Circular Quay (~20–25 min). Walk to The Gap clifftops and Hornby Lighthouse on South Head (~1 hour loop, free). Doyles on the Beach, a seafood institution operating since the 1880s, serves fish and chips by the water. Allow half a day; sunset is best.
+
+![Seaplanes moored at Watsons Bay](images/sydney/watsons-bay-1.jpg)
+
+![Sydney Harbour seen from South Head near Watsons Bay](images/sydney/watsons-bay-2.jpg)
+
 
 ## Beaches and Coastal Walks
 

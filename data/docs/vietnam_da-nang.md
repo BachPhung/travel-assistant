@@ -84,29 +84,64 @@ Da Nang has distinct beach, city and resort areas.
 ### My Khe Beach
 My Khe Beach is Da Nang's main city beach, a long, wide stretch of sand popular for swimming and sunrise walks. Free, open all day; lifeguards typically on duty about 05:00–18:00 in the dry season. Best 05:00–08:00 or after 16:00 to avoid strong sun. Swim only between the flags.
 
+![Boats offshore from My Khe Beach](images/da-nang/my-khe-beach-1.jpg)
+
+![Fishing boats and Da Nang skyline from My Khe Beach](images/da-nang/my-khe-beach-2.jpg)
+
 ### Ba Na Hills & Golden Bridge
 Ba Na Hills is a hilltop resort about 40 km (45–60 minutes) from central Da Nang, reached by one of the world's longest cable cars. It is famous for the Golden Bridge held by giant stone hands. Open about 07:30–22:00; tickets including cable car cost around 900,000–950,000 VND for adults and about 750,000 VND for children 1–1.4 m. Plan a full day; arrive at opening to beat crowds. It is often 8–10°C cooler than the beach.
+
+![Golden Bridge held by stone hands above the clouds](images/da-nang/ba-na-hills-golden-bridge-1.jpg)
+
+![Golden Bridge on Ba Na Hills on a clear day](images/da-nang/ba-na-hills-golden-bridge-2.jpg)
 
 ### Dragon Bridge (Cầu Rồng)
 Dragon Bridge spans the Han River in central Da Nang and lights up every night. It breathes fire and water on Saturday and Sunday at 21:00 for about 15 minutes. Free. Best viewed from the east bank near the Love Lock Bridge or from riverside cafés; arrive 20 minutes early on weekends.
 
+![Dragon Bridge over the Han River](images/da-nang/dragon-bridge-cau-rong-1.jpg)
+
+![Dragon head of the Dragon Bridge](images/da-nang/dragon-bridge-cau-rong-2.jpg)
+
 ### Marble Mountains (Ngũ Hành Sơn)
 Marble Mountains are five limestone hills between Da Nang and Hoi An with caves, pagodas and viewpoints. Open about 07:00–17:30; ticket to Thuy Son (main mountain) about 40,000 VND (~$1.6), elevator about 15,000 VND one way, Am Phu Cave about 20,000 VND. Allow 2 hours; wear grippy shoes.
+
+![Marble Mountains rising from Da Nang](images/da-nang/marble-mountains-ngu-hanh-son-1.jpg)
+
+![Buddha statues at the Marble Mountains](images/da-nang/marble-mountains-ngu-hanh-son-2.jpg)
 
 ### Son Tra Peninsula & Linh Ung Pagoda
 Son Tra Peninsula, north-east of Da Nang, is home to Linh Ung Pagoda with its 67 m Lady Buddha statue overlooking the bay. Free; open roughly 06:00–21:00. Red-shanked douc langurs live in the forest. Allow 2–3 hours by Grab or motorbike; best early morning. Dress modestly.
 
+![Gate of Linh Ung Pagoda on Son Tra Peninsula](images/da-nang/son-tra-peninsula-linh-ung-pagoda-1.jpg)
+
+![Dragon sculpture at Linh Ung Pagoda facing the sea](images/da-nang/son-tra-peninsula-linh-ung-pagoda-2.jpg)
+
 ### Museum of Cham Sculpture
 The Museum of Cham Sculpture in Da Nang holds the world's largest collection of Cham artifacts. Open about 07:30–17:00 daily; ticket around 60,000 VND (~$2.4). Allow 1–1.5 hours; ideal before a My Son trip or on a rainy day.
+
+![Dong Duong pedestal at the Museum of Cham Sculpture](images/da-nang/museum-of-cham-sculpture-1.jpg)
+
+![Apsara dancers relief at the Museum of Cham Sculpture](images/da-nang/museum-of-cham-sculpture-2.jpg)
 
 ### Han Market & Con Market
 Han Market and Con Market are Da Nang's main local markets for food, clothing and souvenirs. Han Market opens about 06:00–19:00; Con Market about 06:00–19:00 with a food section. Allow 1 hour each. Bargaining is expected.
 
+![Entrance of Han Market, Da Nang](images/da-nang/han-market-con-market-1.jpg)
+
+![Stalls on the floors of Han Market](images/da-nang/han-market-con-market-2.jpg)
+
 ### Hai Van Pass
 Hai Van Pass is a scenic coastal mountain road north of Da Nang made famous by *Top Gear*. It is 21 km long; allow 2–3 hours with stops, or take it en route to Hue. Easy rider trips cost about $30–60. Best on clear mornings; fog is common in winter.
 
+![Road winding up the Hai Van Pass](images/da-nang/hai-van-pass-1.jpg)
+
 ### Sun World Danang Wonders (Asia Park)
 Sun World Danang Wonders is an amusement park in Da Nang with the Sun Wheel Ferris wheel and rides. Typically open about 15:00–22:00; tickets roughly 200,000–400,000 VND. Allow 2–3 hours; good for kids in the evening.
+
+![Ferris wheel and gate of Sun World Asia Park](images/da-nang/sun-world-danang-wonders-asia-park-1.jpg)
+
+![Paradise Fall ride at Sun World Asia Park](images/da-nang/sun-world-danang-wonders-asia-park-2.jpg)
+
 
 ## Food and Drink
 

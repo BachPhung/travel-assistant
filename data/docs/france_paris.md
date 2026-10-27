@@ -121,6 +121,10 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Time needed:** 2–3 hours. **Best time:** first morning slot or sunset.
 - **Tip:** the tower sparkles for 5 minutes every hour after dark; best photos from Trocadéro.
 
+![Eiffel Tower framed by spring blossom](images/paris/eiffel-tower-1.jpg)
+
+![Eiffel Tower and the Seine seen from Tour Saint-Jacques](images/paris/eiffel-tower-2.jpg)
+
 ### Louvre Museum
 
 - **What:** world's largest art museum, home of the Mona Lisa and Venus de Milo.
@@ -129,12 +133,18 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Booking:** timed-entry reservation strongly recommended. **Time needed:** 3–4 hours.
 - **Tip:** use the Carrousel du Louvre entrance to avoid the Pyramid queue.
 
+![Louvre Pyramid lit up at night](images/paris/louvre-museum-1.jpg)
+
+![Cour Napoléon and the Louvre Pyramid by day](images/paris/louvre-museum-2.jpg)
+
 ### Musée d'Orsay
 
 - **What:** Impressionist masterpieces (Monet, Van Gogh, Renoir) in a former railway station.
 - **Hours:** 09:30–18:00, Thursday until 21:45. **Closed Mondays.**
 - **Price:** approximately €16; free under 18. **Time needed:** 2–3 hours.
 - **Tip:** start on the 5th floor with the Impressionists and the giant clock window.
+
+![Musée d'Orsay and Pont Royal at dusk](images/paris/musee-d-orsay-1.jpg)
 
 ### Notre-Dame Cathedral
 
@@ -143,12 +153,20 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Price:** free; optional free timed reservation skips the queue. Towers approximately €16 (booking required).
 - **Time needed:** 45–60 minutes.
 
+![Notre-Dame de Paris seen from the southeast](images/paris/notre-dame-cathedral-1.jpg)
+
+![Notre-Dame and Île de la Cité at dusk](images/paris/notre-dame-cathedral-2.jpg)
+
 ### Sainte-Chapelle
 
 - **What:** 13th-century chapel famous for its floor-to-ceiling stained glass.
 - **Hours:** 09:00–19:00 April–September, 09:00–17:00 in winter. Open daily.
 - **Price:** approximately €13; combo with the Conciergerie about €20.
 - **Time needed:** 45 minutes. **Best time:** sunny late morning.
+
+![Stained-glass windows of the Sainte-Chapelle upper chapel](images/paris/sainte-chapelle-1.jpg)
+
+![Conciergerie on the Seine, next to the Sainte-Chapelle](images/paris/sainte-chapelle-2.jpg)
 
 ### Sacré-Cœur and Montmartre
 
@@ -158,11 +176,19 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Time needed:** half a day with Place du Tertre artists' square.
 - **Tip:** take the funicular (one Metro ticket); avoid "string bracelet" sellers.
 
+![Sacré-Cœur basilica on top of Montmartre](images/paris/sacre-cur-and-montmartre-1.jpg)
+
+![Square in front of Sacré-Cœur with people walking](images/paris/sacre-cur-and-montmartre-2.jpg)
+
 ### Arc de Triomphe and Champs-Élysées
 
 - **Hours:** typically 10:00–23:00 (22:30 in winter).
 - **Price:** approximately €16 for the rooftop; free under 18.
 - **Time needed:** 1 hour. **Best time:** sunset.
+
+![Champs-Élysées leading to the Arc de Triomphe](images/paris/arc-de-triomphe-and-champs-elysees-1.jpg)
+
+![Troops on the Champs-Élysées on Bastille Day](images/paris/arc-de-triomphe-and-champs-elysees-2.jpg)
 
 ### Palace of Versailles
 
@@ -172,11 +198,19 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Booking:** timed tickets required. **Time needed:** a full day.
 - **Getting there:** RER C to Versailles Château Rive Gauche, about 40 minutes.
 
+![Orangery parterre in the gardens of Versailles](images/paris/palace-of-versailles-1.jpg)
+
+![Allegorical sculpture at the entrance to Versailles](images/paris/palace-of-versailles-2.jpg)
+
 ### Musée de l'Orangerie
 
 - **What:** Monet's giant Water Lilies panels in the Tuileries Garden.
 - **Hours:** 09:00–18:00. **Closed Tuesdays** (same day as the Louvre).
 - **Price:** approximately €12.50. **Time needed:** 1–1.5 hours.
+
+![Musée de l'Orangerie in the Tuileries Garden](images/paris/musee-de-l-orangerie-1.jpg)
+
+![Musée de l'Orangerie seen across the Seine](images/paris/musee-de-l-orangerie-2.jpg)
 
 ### Catacombs of Paris
 
@@ -184,6 +218,11 @@ Paris attractions get very busy; booking timed tickets online saves hours of que
 - **Hours:** typically 09:45–20:30. **Closed Mondays.**
 - **Price:** approximately €30 with audio guide. **Booking:** essential.
 - **Time needed:** 1 hour; 243 steps, 14°C all year, not ideal for young children.
+
+![Tunnel lined with bones in the Paris Catacombs](images/paris/catacombs-of-paris-1.jpg)
+
+![Stacked skulls and a cross in the Paris Catacombs](images/paris/catacombs-of-paris-2.jpg)
+
 
 ## Food and Drink
 

@@ -1,4 +1,5 @@
 import { Coverage } from './Coverage.tsx';
+import { DESTINATIONS } from './destinations.ts';
 import { MessageView } from './MessageView.tsx';
 import type { Message } from './useChat.ts';
 import './landing.css';
@@ -32,7 +33,7 @@ export function Landing({ error, onSignIn }: Props) {
       <main>
         <section className="hero">
           <div className="hero-copy">
-            <h1>Practical answers from 14&nbsp;city guides</h1>
+            <h1>Practical answers from {DESTINATIONS.length}&nbsp;city guides</h1>
             <p className="lede">
               Ask about opening hours, tickets and getting around, in English or Vietnamese.
             </p>

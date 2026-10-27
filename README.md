@@ -125,6 +125,8 @@ Every route except `/health` needs `Authorization: Bearer <Cognito access token>
 
 Guides live in `data/docs/` as `country_city.md` (e.g. `finland_tampere.md`). The file name sets the `country` and `city` metadata and the first `# ` heading is prefixed to every chunk, so a chunk keeps its city when it is retrieved on its own. Write each `##` section so it stands alone (mention the city, no "see above"); chunks are ~800 characters.
 
+Photos go in `data/docs/images/<city>/` (lowercase `.jpg`/`.png`/`.webp`, metadata stripped) and are referenced from the guide as `![alt](images/<city>/<file>.jpg)` on their own line, at most 30 per guide. Credits and licenses are in `data/sources/image-credits.md`; research notes for a guide (e.g. `data/sources/vietnam_long-xuyen.md`) also live in `data/sources/`, which is never ingested.
+
 - Local: `npx tsx scripts/ingest.ts`
 - S3 (local worker or AWS): `npm run docs` → *Upload files* or *Sync*. Re-uploading an unchanged file is skipped by its hash.
 

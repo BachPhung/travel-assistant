@@ -115,23 +115,45 @@ Ha Giang Loop accommodation is mostly homestays and small hotels in the loop tow
 ### Quan Ba Heaven's Gate & Fairy Twin Mountains
 Quan Ba Heaven's Gate is the first big viewpoint on the Ha Giang Loop, about 45 km (1.5 hours) from Ha Giang city. Free; allow 30–45 minutes. The Fairy Twin Mountains (Co Tien hills) sit in the valley below. Best in the morning before haze.
 
+![Quan Ba valley and town seen from Heaven's Gate](images/ha-giang/quan-ba-heaven-s-gate-fairy-twin-mountains-1.jpg)
+
+![Mountain road through Quan Ba](images/ha-giang/quan-ba-heaven-s-gate-fairy-twin-mountains-2.jpg)
+
 ### Yen Minh pine forest and Sung La Valley
 Yen Minh is a small town on the Ha Giang Loop surrounded by pine forest, a common first-night stop. Sung La Valley, between Yen Minh and Dong Van, has traditional H'Mông houses and the "Pao's House" film set (about 20,000 VND). Allow 1 hour; buckwheat flowers bloom here in October–November.
+
+![Sung La valley fields and mountains](images/ha-giang/yen-minh-pine-forest-and-sung-la-valley-1.jpg)
 
 ### H'Mông King's Palace (Vuong Family Mansion)
 The H'Mông King's Palace in Sa Phin, on the Ha Giang Loop near Dong Van, is the historic residence of a former H'Mông ruler, built in the early 1900s. Open about 07:00–17:00; ticket approximately 20,000–40,000 VND. Allow 45 minutes.
 
+![Courtyard of the Vuong family mansion](images/ha-giang/h-mong-king-s-palace-vuong-family-mansion-1.jpg)
+
 ### Lung Cu Flag Tower
 Lung Cu Flag Tower marks the northernmost point of Vietnam, about 25 km from Dong Van on the Ha Giang Loop. Open about 07:00–17:00; ticket approximately 40,000 VND (~$1.6). Allow 1–1.5 hours, including roughly 400 steps. Best on clear mornings.
+
+![Lung Cu Flag Tower on its peak](images/ha-giang/lung-cu-flag-tower-1.jpg)
+
+![Mountains around Lung Cu](images/ha-giang/lung-cu-flag-tower-2.jpg)
 
 ### Dong Van Old Quarter & Sunday Market
 Dong Van Old Quarter is a cluster of century-old stone and tile houses in the heart of the Ha Giang Loop. Free; allow 1–2 hours. The Sunday market (about 06:00–12:00) draws H'Mông, Lô Lô and Tày traders selling livestock, textiles and thắng cố. Dong Van is the center of the Dong Van Karst Plateau UNESCO Global Geopark.
 
+![Old stone market hall in Dong Van](images/ha-giang/dong-van-old-quarter-sunday-market-1.jpg)
+
 ### Ma Pi Leng Pass
 Ma Pi Leng Pass, between Dong Van and Meo Vac, is one of Vietnam's most spectacular passes and the highlight of the Ha Giang Loop, overlooking the turquoise Nho Que River canyon. Free; allow 1–2 hours of stops. The cliff-edge "skywalk" path has been closed at times for safety. Best mid-morning when sun reaches the canyon.
 
+![Ma Pi Leng Pass winding along the mountainside](images/ha-giang/ma-pi-leng-pass-1.jpg)
+
+![Tu San canyon and the Nho Que River from Ma Pi Leng](images/ha-giang/ma-pi-leng-pass-2.jpg)
+
 ### Nho Que River boat trip
 The Nho Que River boat trip on the Ha Giang Loop cruises through Tu San Canyon, among the deepest in Southeast Asia. Boats leave from a pier below Ma Pi Leng; about 150,000 VND (~$6) per person, 1–1.5 hours, plus a 20–30 minute walk down. Usually runs approximately 07:00–17:00; may stop in high water.
+
+![Turquoise Nho Que River between cliffs](images/ha-giang/nho-que-river-boat-trip-1.jpg)
+
+![Nho Que River gorge below the mountains](images/ha-giang/nho-que-river-boat-trip-2.jpg)
 
 ### Meo Vac and Mau Due
 Meo Vac is a market town at the foot of Ma Pi Leng Pass on the Ha Giang Loop, with a busy Sunday market (about 06:00–12:00). Free; allow 1 hour. The road via Mau Due is quieter.
@@ -139,8 +161,15 @@ Meo Vac is a market town at the foot of Ma Pi Leng Pass on the Ha Giang Loop, wi
 ### Du Gia Waterfall
 Du Gia is a remote valley on the extended Ha Giang Loop with a swimmable waterfall. Free (small parking fee possible); allow 1–2 hours. Best on sunny afternoons; the access road is rough and slippery after rain.
 
+![Golden rice fields and mountains around Du Già](images/ha-giang/du-gia-waterfall-1.jpg)
+
 ### Hoang Su Phi rice terraces
 Hoang Su Phi, west of Ha Giang city, has some of northern Vietnam's finest rice terraces. It is about 3 hours from Ha Giang city and usually a separate 2–3 day trip. Viewpoints are free; golden rice peaks in mid-to-late September, and water reflections appear in May–June.
+
+![Rice terraces of Nam Khoa, Hoang Su Phi](images/ha-giang/hoang-su-phi-rice-terraces-1.jpg)
+
+![Golden rice terraces in Hoang Su Phi](images/ha-giang/hoang-su-phi-rice-terraces-2.jpg)
+
 
 ## Food and Drink
 

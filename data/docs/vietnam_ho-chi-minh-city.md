@@ -93,37 +93,70 @@ Ho Chi Minh City's main sights are clustered in District 1. Hours and prices are
 
 The War Remnants Museum in Ho Chi Minh City presents powerful, sometimes graphic exhibits on the Vietnam War. Open daily about 7:30–17:30; ticket about 40,000 VND (~$1.60). Allow 2–3 hours. Go at opening to avoid tour groups; some rooms are unsuitable for young children.
 
+![Entrance of the War Remnants Museum](images/ho-chi-minh-city/war-remnants-museum-1.jpg)
+
+![CH-47 Chinook helicopter at the War Remnants Museum](images/ho-chi-minh-city/war-remnants-museum-2.jpg)
+
 ### Independence Palace (Reunification Palace)
 
 Independence Palace in Ho Chi Minh City is the former presidential palace where the war ended on 30 April 1975, with preserved 1960s interiors and a bunker. Open daily about 8:00–16:30; ticket about 65,000 VND. Allow 1–1.5 hours.
+
+![Lawn and fountain before Independence Palace](images/ho-chi-minh-city/independence-palace-reunification-palace-1.jpg)
+
+![Conference room inside Independence Palace](images/ho-chi-minh-city/independence-palace-reunification-palace-2.jpg)
 
 ### Notre-Dame Cathedral and Central Post Office
 
 Saigon Notre-Dame Cathedral and the Central Post Office stand side by side in Ho Chi Minh City's District 1. The cathedral has been under long-term restoration, so interior access is limited. The colonial Post Office is free and open about 7:00–19:00. Allow 45 minutes; Book Street is next door.
 
+![Saigon Central Post Office facade](images/ho-chi-minh-city/notre-dame-cathedral-and-central-post-office-1.jpg)
+
 ### Ben Thanh Market
 
 Ben Thanh Market is Ho Chi Minh City's iconic covered market for souvenirs, coffee and food stalls. Open about 6:00–18:00, with a night market outside from dusk. Free entry; allow 1 hour. Bargain firmly for non-food items.
+
+![Clock tower entrance of Ben Thanh Market](images/ho-chi-minh-city/ben-thanh-market-1.jpg)
+
+![Ben Thanh Market with flowers in front](images/ho-chi-minh-city/ben-thanh-market-2.jpg)
 
 ### Nguyen Hue Walking Street and Saigon Opera House
 
 Nguyen Hue Walking Street is central Ho Chi Minh City's pedestrian boulevard from City Hall to the river, liveliest after 19:00 and at weekends. Free. The 1900 Saigon Opera House stages the A O Show and other contemporary circus performances (about 700,000–1,600,000 VND).
 
+![Lotus fountain and City Hall on Nguyen Hue](images/ho-chi-minh-city/nguyen-hue-walking-street-and-saigon-opera-house-1.jpg)
+
+![Saigon Opera House](images/ho-chi-minh-city/nguyen-hue-walking-street-and-saigon-opera-house-2.jpg)
+
 ### Saigon Skydeck and Landmark 81 SkyView
 
 Ho Chi Minh City has two skyline decks. Saigon Skydeck in the Bitexco Financial Tower is open about 9:30–21:30, ticket about 200,000–250,000 VND. Landmark 81 SkyView, in Vietnam's tallest building, costs about 400,000–500,000 VND. Allow 1 hour; go before sunset.
+
+![Saigon River and Thu Thiem from a skyscraper](images/ho-chi-minh-city/saigon-skydeck-and-landmark-81-skyview-1.jpg)
+
+![Ho Chi Minh City at night from Bitexco tower](images/ho-chi-minh-city/saigon-skydeck-and-landmark-81-skyview-2.jpg)
 
 ### Cho Lon (Chinatown), Thien Hau Temple and Binh Tay Market
 
 Cho Lon is Ho Chi Minh City's historic Chinese district, a 20–30 minute Grab ride from District 1. Thien Hau Temple (free, about 6:00–17:00) is filled with giant incense coils; Binh Tay Market (about 6:00–18:00) is a busy wholesale market. Allow half a day.
 
+![Incense coils burning in a Cho Lon temple](images/ho-chi-minh-city/cho-lon-chinatown-thien-hau-temple-and-binh-tay-1.jpg)
+
+![Dried goods stall in a Cho Lon market](images/ho-chi-minh-city/cho-lon-chinatown-thien-hau-temple-and-binh-tay-2.jpg)
+
 ### Jade Emperor Pagoda
 
 The Jade Emperor Pagoda in Ho Chi Minh City is an atmospheric 1909 Taoist temple with incense smoke, carved figures and a turtle pond. Free, open about 7:00–18:00. Allow 30–45 minutes; dress modestly.
 
+![Red front of the Jade Emperor Pagoda](images/ho-chi-minh-city/jade-emperor-pagoda-1.jpg)
+
+![Courtyard of the Jade Emperor Pagoda with visitors](images/ho-chi-minh-city/jade-emperor-pagoda-2.jpg)
+
 ### Museum of Vietnamese History and Saigon Zoo
 
 The Museum of Vietnamese History and the Saigon Zoo and Botanical Gardens share a site in Ho Chi Minh City. The museum (about 8:00–17:00, closed Mondays, about 30,000 VND) covers prehistory to the Nguyen dynasty. The shady zoo (about 7:00–17:00, about 60,000 VND) is good with kids.
+
+![Bronze relief mural at the Museum of Vietnamese History](images/ho-chi-minh-city/museum-of-vietnamese-history-and-saigon-zoo-1.jpg)
+
 
 ## Food and Drink
 

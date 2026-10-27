@@ -97,13 +97,23 @@ Bangkok's main temples sit in the Old Town (Rattanakosin) near the river. Hours 
 
 The Grand Palace in Bangkok is the former royal residence and home of Wat Phra Kaew and the Emerald Buddha. Open daily about 8:30–15:30 (closed for some royal ceremonies). Ticket about ฿500 (~$15). Allow 2–3 hours. Go at opening to beat crowds and heat. Strict dress code: covered shoulders and long trousers or skirts.
 
+![Wat Phra Kaew seen from the Grand Palace outer court](images/bangkok/grand-palace-and-wat-phra-kaew-1.jpg)
+
+![Golden chedis of Wat Phra Kaew](images/bangkok/grand-palace-and-wat-phra-kaew-2.jpg)
+
 ### Wat Pho
 
 Wat Pho in Bangkok houses the giant 46 m reclining Buddha and is the birthplace of traditional Thai massage. Open daily about 8:00–18:30. Ticket about ฿300, including a bottle of water. Allow 1–1.5 hours. A 30–60 minute massage at the temple school costs about ฿320–620.
 
+![Tiled chedis at Wat Pho](images/bangkok/wat-pho-1.jpg)
+
 ### Wat Arun (Temple of Dawn)
 
 Wat Arun in Bangkok is a riverside temple decorated with porcelain, with a steep central prang. Open daily about 8:00–18:00; ticket about ฿200. Allow 1 hour. Reach it by cross-river ferry (about ฿5) from Tha Tien pier near Wat Pho. It is most beautiful at sunset seen from across the river.
+
+![Wat Arun lit up at night](images/bangkok/wat-arun-temple-of-dawn-1.jpg)
+
+![Top of a Wat Arun prang with Shiva's trident](images/bangkok/wat-arun-temple-of-dawn-2.jpg)
 
 ### Chatuchak Weekend Market
 
@@ -113,21 +123,42 @@ Chatuchak Weekend Market in Bangkok has over 15,000 stalls selling clothes, craf
 
 Chinatown (Yaowarat) in Bangkok is a neon-lit street food paradise at night, best from about 18:00 to 23:00. Free. Allow 2–3 hours. By day visit Wat Traimit (Golden Buddha, about ฿100) and Sampeng Lane market. Take the MRT to Wat Mangkon station.
 
+![Neon signs on Yaowarat Road at night](images/bangkok/chinatown-yaowarat-1.jpg)
+
+![Tuk-tuk under a red gate in Bangkok Chinatown](images/bangkok/chinatown-yaowarat-2.jpg)
+
 ### Jim Thompson House
 
 Jim Thompson House in Bangkok is a museum of traditional Thai teak houses and silk history, named after the American silk entrepreneur. Open daily about 10:00–18:00. Ticket about ฿200; visits are guided. Allow 1 hour. It is a short walk from BTS National Stadium.
+
+![Teak houses in the Jim Thompson House garden](images/bangkok/jim-thompson-house-1.jpg)
+
+![Jim Thompson House seen from the street](images/bangkok/jim-thompson-house-2.jpg)
 
 ### Rooftop bars and skyline views
 
 Bangkok's rooftop bars offer panoramic views from skyscrapers in Silom, Sathorn and Sukhumvit. Cocktails cost about ฿400–900 ($12–27). Most open around 17:00–18:00 and require smart casual dress (no flip-flops or sleeveless shirts for men). The Mahanakhon SkyWalk observation deck costs about ฿880–1,080.
 
+![Bangkok skyline and the Skytrain at sunset](images/bangkok/rooftop-bars-and-skyline-views-1.jpg)
+
+![Bangkok at night seen from a rooftop bar](images/bangkok/rooftop-bars-and-skyline-views-2.jpg)
+
 ### Lumphini Park and Bangkok's green spaces
 
 Lumphini Park is central Bangkok's largest park, with jogging paths, paddle boats and monitor lizards. Open about 4:30–21:00; free. Allow 1 hour. Benjakitti Forest Park nearby has elevated boardwalks. Best early morning or late afternoon.
 
+![Lake and skyline in Lumphini Park](images/bangkok/lumphini-park-and-bangkok-s-green-spaces-1.jpg)
+
+![Lumphini Park at night](images/bangkok/lumphini-park-and-bangkok-s-green-spaces-2.jpg)
+
 ### Floating markets near Bangkok
 
 Floating markets are about 1.5 hours outside Bangkok. Damnoen Saduak (mornings, about 7:00–12:00) is touristy but photogenic. Amphawa is more local and runs Friday–Sunday afternoons and evenings. Khlong Lat Mayom, inside Bangkok, is a small weekend market. Boat rides cost about ฿150–500 per person.
+
+![Boats on the canal at Amphawa floating market](images/bangkok/floating-markets-near-bangkok-1.jpg)
+
+![Market boats at Amphawa floating market](images/bangkok/floating-markets-near-bangkok-2.jpg)
+
 
 ## Food and Drink
 

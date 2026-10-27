@@ -116,49 +116,96 @@ Most visitors to Tampere stay in the center, within walking distance of the rail
 
 The Tammerkoski rapids flow through central Tampere between the two lakes. Walk the riverside paths through the Finlayson mill district, with cafés, a cinema, Werstas (the Finnish Labour Museum, free entry, typically Tue–Sun 11am–6pm) and the Spy Museum. The area is free and always open. Allow 1–2 hours.
 
+![Satakunnansilta bridge over the Tammerkoski rapids](images/tampere/tammerkoski-rapids-and-finlayson-area-1.jpg)
+
+![Old red-brick mills along the Tammerkoski rapids](images/tampere/tammerkoski-rapids-and-finlayson-area-2.jpg)
+
 ### Pyynikki Observation Tower
 
 Pyynikki Observation Tower is a stone tower on the world's highest gravel ridge (*esker*) with views over both lakes. It is typically open daily about 9am–8pm. Entry costs about €2–3 for adults. The café downstairs is famous for its fresh sugar doughnuts (*munkki*, ~€2–3). Allow 1 hour; combine with the forest trails of Pyynikki.
+
+![Tampere and its lakes seen from Pyynikki observation tower](images/tampere/pyynikki-observation-tower-1.jpg)
+
+![Pine forest and city view from Pyynikki ridge](images/tampere/pyynikki-observation-tower-2.jpg)
 
 ### Särkänniemi Amusement Park
 
 Särkänniemi is an amusement park on the shore of Lake Näsijärvi in Tampere, with rides, an aquarium and the Näsinneula tower. The rides are typically open from May to September, roughly 11am–7pm (longer in July). Day tickets cost around €40–50 for adults; online tickets are cheaper. Allow a full day with kids.
 
+![Rapids ride at Särkänniemi amusement park](images/tampere/sarkanniemi-amusement-park-1.jpg)
+
+![Harbour by Särkänniemi on Lake Näsijärvi](images/tampere/sarkanniemi-amusement-park-2.jpg)
+
 ### Näsinneula Observation Tower
 
 Näsinneula is the tallest observation tower in the Nordic countries (about 168 m), at Särkänniemi in Tampere. It is open year-round, typically daily about 11am–11pm. Entry costs ~€10–15. The tower has a revolving restaurant at the top; book dinner at sunset. Allow 1 hour.
+
+![Näsinneula tower above Tampere and Lake Näsijärvi](images/tampere/nasinneula-observation-tower-1.jpg)
+
+![Revolving restaurant at the top of Näsinneula](images/tampere/nasinneula-observation-tower-2.jpg)
 
 ### Moomin Museum
 
 The Moomin Museum in Tampere displays original Tove Jansson illustrations and models of the Moomin world, inside the Tampere Hall concert center. It is typically open Tuesday–Sunday about 10am–6pm and closed on Mondays. Tickets cost ~€14–16 for adults, less for children. Allow 1–1.5 hours.
 
+![Tampere Hall, home of the Moomin Museum](images/tampere/moomin-museum-1.jpg)
+
+![Reading library of Moomin books at the Moomin Museum](images/tampere/moomin-museum-2.jpg)
+
 ### Vapriikki Museum Centre
 
 Vapriikki Museum Centre in Tampere holds several museums in one former factory, including the Finnish Hockey Hall of Fame, the Finnish Museum of Games, a natural history museum and a doll museum. It is typically open Tuesday–Sunday 10am–6pm and closed on Mondays. Adult tickets ~€15. Allow 2–3 hours. Excellent for rainy days.
+
+![Vapriikki museum centre in an old mill building](images/tampere/vapriikki-museum-centre-1.jpg)
+
+![Old trolleybus on display at Vapriikki](images/tampere/vapriikki-museum-centre-2.jpg)
 
 ### Pispala
 
 Pispala is a hillside district in Tampere with colorful wooden houses, steep stairways and lake views on both sides of the ridge. It is free to explore and best in the evening light. Allow 1–2 hours. Combine with Rajaportti Sauna and the Pispala Shot Tower (*haulitorni*), a landmark brick tower.
 
+![Pispala hillside houses seen across frozen Lake Pyhäjärvi](images/tampere/pispala-1.jpg)
+
+![Sunset over Lake Pyhäjärvi from Pispala](images/tampere/pispala-2.jpg)
+
 ### Tampere Cathedral
 
 Tampere Cathedral is a national romantic granite church (1907) famous for its symbolist frescoes by Hugo Simberg, including "The Wounded Angel". Entry is free. It is typically open daily about 10am–5pm (shorter hours in winter). Allow 30 minutes. Respect services.
+
+![Tampere Cathedral, a grey granite church with red roofs](images/tampere/tampere-cathedral-1.jpg)
+
+![Painted interior of Tampere Cathedral](images/tampere/tampere-cathedral-2.jpg)
 
 ### Kaleva Church
 
 Kaleva Church in Tampere is a striking modernist concrete church (1966) by Reima and Raili Pietilä, shaped like a fish when seen from above. Entry is free, typically daily about 11am–5pm. Allow 20–30 minutes. A short walk or bus ride east of the center.
 
+![Kaleva Church, a tall modernist concrete church](images/tampere/kaleva-church-1.jpg)
+
+![Kaleva Church seen from the park beside it](images/tampere/kaleva-church-2.jpg)
+
 ### Tampere Market Hall (Kauppahalli)
 
 Tampere Market Hall is Finland's largest indoor market hall (1901), on Hämeenkatu. Stalls sell mustamakkara, fish, cheese, bread and pastries. It is typically open Monday–Friday 8am–6pm, Saturday 8am–4pm, and closed on Sundays. Free entry. Allow 30–60 minutes; good for lunch.
+
+![Food stalls inside Tampere Market Hall](images/tampere/tampere-market-hall-kauppahalli-1.jpg)
+
+![Tampere Market Hall facade on Hämeenkatu](images/tampere/tampere-market-hall-kauppahalli-2.jpg)
 
 ### Amuri Museum of Workers' Housing
 
 The Amuri Museum of Workers' Housing in Tampere preserves a block of wooden worker homes furnished from 1880s to 1970s. It is typically open only in summer (mid-May to mid-September), Tuesday–Sunday 10am–6pm, closed Mondays. Tickets ~€8–10. Allow 1 hour. Its café serves traditional pastries.
 
+![Wooden workers' houses in Amuri, Tampere](images/tampere/amuri-museum-of-workers-housing-1.jpg)
+
+![A furnished room at the Amuri Museum of Workers' Housing](images/tampere/amuri-museum-of-workers-housing-2.jpg)
+
 ### Lenin Museum
 
 The Lenin Museum in Tampere is located in the Workers' Hall where Lenin and Stalin first met in 1905. It covers Lenin and Finnish–Russian history. It is typically open Tuesday–Sunday 11am–6pm, closed Mondays. Tickets ~€10–12. Allow 1 hour.
+
+![Sign of the Lenin Museum in Tampere](images/tampere/lenin-museum-1.jpg)
+
 
 ## Saunas
 

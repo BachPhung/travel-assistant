@@ -125,6 +125,10 @@ Gaudí's unfinished basilica, under construction since 1882, is Barcelona's most
 - **Time needed:** 1.5–2 hours.
 - **Tip:** Modest clothing (covered shoulders) is required. Metro L2/L5 Sagrada Família.
 
+![Spires of the Sagrada Família](images/barcelona/sagrada-familia-1.jpg)
+
+![Tree-like columns and ceiling inside the Sagrada Família](images/barcelona/sagrada-familia-2.jpg)
+
 ### Park Güell
 
 Colorful mosaic terraces, the famous dragon fountain and city views in Barcelona's Gràcia hills.
@@ -136,6 +140,10 @@ Colorful mosaic terraces, the famous dragon fountain and city views in Barcelona
 - **Best time:** first slot of the morning for fewer crowds and soft light.
 - **Tip:** Metro L3 Lesseps or Vallcarca involves an uphill walk; bus V19 or H6 is easier.
 
+![Mosaic benches and views at Park Güell](images/barcelona/park-guell-1.jpg)
+
+![Gatehouse with mosaic roof at Park Güell](images/barcelona/park-guell-2.jpg)
+
 ### Casa Batlló and Casa Milà (La Pedrera)
 
 Gaudí's two modernist houses on Barcelona's Passeig de Gràcia, a 7-minute walk apart.
@@ -144,6 +152,10 @@ Gaudí's two modernist houses on Barcelona's Passeig de Gràcia, a 7-minute walk
 - **Casa Milà:** open daily about 09:00–20:30; tickets about €28. Rooftop with chimney "warriors". Night experience available.
 - **Booking:** recommended, especially weekends.
 - **Tip:** Casa Batlló is more colorful; La Pedrera has the better rooftop.
+
+![Casa Batlló facade with its bone-like balconies](images/barcelona/casa-batllo-and-casa-mila-la-pedrera-1.jpg)
+
+![Chimneys on the roof of Casa Milà (La Pedrera)](images/barcelona/casa-batllo-and-casa-mila-la-pedrera-2.jpg)
 
 ### La Rambla and La Boqueria Market
 
@@ -154,6 +166,10 @@ Barcelona's busiest promenade runs 1.2 km from Plaça de Catalunya to the old po
 - **Best time:** before 11:00, when locals shop and stalls are fresh.
 - **Tip:** Watch your belongings; La Rambla is a pickpocket hotspot. Avoid eating at the restaurants on La Rambla itself, which are overpriced.
 
+![Charcuterie stall at La Boqueria market](images/barcelona/la-rambla-and-la-boqueria-market-1.jpg)
+
+![Spice and nut stall at La Boqueria](images/barcelona/la-rambla-and-la-boqueria-market-2.jpg)
+
 ### Gothic Quarter and Barcelona Cathedral
 
 Barcelona's medieval core, with narrow lanes, Roman wall remains, Plaça Reial and Plaça Sant Felip Neri.
@@ -163,6 +179,10 @@ Barcelona's medieval core, with narrow lanes, Roman wall remains, Plaça Reial a
 - **Booking:** not needed.
 - **Tip:** Tip-based free walking tours start daily from Plaça Reial.
 
+![Stone church walls in the Gothic Quarter](images/barcelona/gothic-quarter-and-barcelona-cathedral-1.jpg)
+
+![Gothic vaults inside Barcelona Cathedral](images/barcelona/gothic-quarter-and-barcelona-cathedral-2.jpg)
+
 ### Picasso Museum
 
 A large collection of Picasso's early works in medieval palaces in Barcelona's El Born district.
@@ -171,6 +191,8 @@ A large collection of Picasso's early works in medieval palaces in Barcelona's E
 - **Tickets:** about €15; free on Thursday evenings and the first Sunday of the month (book free slots online).
 - **Time needed:** 1.5–2 hours.
 - **Tip:** Book a timed slot online to skip the long queue on Carrer Montcada.
+
+![Palau Berenguer d'Aguilar, home of the Picasso Museum](images/barcelona/picasso-museum-1.jpg)
 
 ### Montjuïc and the Magic Fountain
 
@@ -182,6 +204,10 @@ Barcelona's hill park with Montjuïc Castle, gardens, the 1992 Olympic stadium, 
 - **Magic Fountain:** free evening light-and-music shows, typically Wednesday–Sunday in summer and Thursday–Saturday in winter; shows have been suspended during droughts, so check before going.
 - **Time needed:** half a day.
 
+![Palau Nacional on Montjuïc and the four columns](images/barcelona/montjuic-and-the-magic-fountain-1.jpg)
+
+![Magic Fountain of Montjuïc lit at night](images/barcelona/montjuic-and-the-magic-fountain-2.jpg)
+
 ### Camp Nou (Spotify Camp Nou)
 
 FC Barcelona's stadium and museum in the Les Corts district.
@@ -190,6 +216,10 @@ FC Barcelona's stadium and museum in the Les Corts district.
 - **Tour/museum:** approximately €28–35; open daily, typically 09:30–19:00.
 - **Match tickets:** approximately €60–250 via the official club website.
 - **Time needed:** 1.5–2 hours. Metro L3 Les Corts or L5 Collblanc.
+
+![Stands of Camp Nou with Més que un club](images/barcelona/camp-nou-spotify-camp-nou-1.jpg)
+
+![Seats and pitch inside Camp Nou](images/barcelona/camp-nou-spotify-camp-nou-2.jpg)
 
 ### Hospital de Sant Pau
 
@@ -200,6 +230,10 @@ A huge modernist hospital complex by Lluís Domènech i Montaner, a 15-minute wa
 - **Booking:** usually not needed.
 - **Time needed:** 1–1.5 hours. Much quieter than the Gaudí sites.
 
+![Pavilions of the Hospital de Sant Pau](images/barcelona/hospital-de-sant-pau-1.jpg)
+
+![Arched window on a Sant Pau pavilion](images/barcelona/hospital-de-sant-pau-2.jpg)
+
 ### Barceloneta Beach and the Waterfront
 
 Barcelona's city beaches stretch about 4.5 km from Barceloneta to Bogatell and Mar Bella.
@@ -207,6 +241,11 @@ Barcelona's city beaches stretch about 4.5 km from Barceloneta to Bogatell and M
 - **Season:** lifeguards approximately June–September; sea warmest in August and September.
 - **Price:** free; sunbed rental about €10–15.
 - **Tip:** Bogatell and Nova Icària are calmer and cleaner than Barceloneta. Never leave bags unattended on the sand.
+
+![Hotel W and the Barceloneta waterfront at sunset](images/barcelona/barceloneta-beach-and-the-waterfront-1.jpg)
+
+![Palm trees on Barceloneta Beach](images/barcelona/barceloneta-beach-and-the-waterfront-2.jpg)
+
 
 ## Food and Drink
 

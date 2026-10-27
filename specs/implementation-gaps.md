@@ -37,3 +37,4 @@ Behavior the code has but no one has decided is intended. Settle each one into a
 - A question that times out or fails still uses up one of the day's 20 ([Daily Question Quota](concepts/daily-question-quota.md) states this as the rule today).
 - Feedback is accepted for any trace id, not only the rater's own answers.
 - Threads cannot be deleted.
+- Guide photos are CC BY / CC BY-SA from Wikimedia Commons (credits in `data/sources/image-credits.md`), but an answer shows only the alt text under a photo, not its author and license. Decide how the page credits them (caption, link to the source page, or a credits page) before the images are public.

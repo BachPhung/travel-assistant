@@ -97,41 +97,80 @@ Singapore's main sights are close together and linked by MRT. Hours and prices a
 
 Gardens by the Bay in Singapore features the Supertree Grove (free, about 5:00–2:00) and two cooled conservatories, the Flower Dome and Cloud Forest (about 9:00–21:00, about S$53 for both). The free Garden Rhapsody light show runs at about 19:45 and 20:45 nightly. Allow 3–4 hours; visit domes in the afternoon heat.
 
+![Supertrees and lakes at Gardens by the Bay](images/singapore/gardens-by-the-bay-1.jpg)
+
+![Flower Dome and Cloud Forest domes at Gardens by the Bay](images/singapore/gardens-by-the-bay-2.jpg)
+
 ### Marina Bay Sands SkyPark
 
 The Marina Bay Sands SkyPark Observation Deck in Singapore offers 57th-floor skyline views. Open about 10:00–22:00; ticket about S$32–36. Allow 45–60 minutes. The infinity pool is for hotel guests only. The free Spectra light and water show runs at the Event Plaza at about 20:00 and 21:00 (plus 22:00 Fridays and Saturdays).
+
+![Singapore Flyer seen from the Marina Bay Sands SkyPark](images/singapore/marina-bay-sands-skypark-1.jpg)
+
+![Marina Bay and the CBD from the SkyPark](images/singapore/marina-bay-sands-skypark-2.jpg)
 
 ### Merlion Park and Marina Bay waterfront
 
 Merlion Park is home to Singapore's half-lion, half-fish icon facing Marina Bay. Free and open 24 hours. Allow 30 minutes; it is part of a 3.5 km waterfront loop past the Esplanade, Helix Bridge and Marina Bay Sands. Best at sunrise or after dark for photos.
 
+![Merlion with Marina Bay Sands behind](images/singapore/merlion-park-and-marina-bay-waterfront-1.jpg)
+
+![Merlion fountain against the city skyline](images/singapore/merlion-park-and-marina-bay-waterfront-2.jpg)
+
 ### Sentosa Island
 
 Sentosa is Singapore's resort island with Universal Studios Singapore (about S$83–89 for a one-day adult ticket, about 10:00–19:00), the Singapore Oceanarium (formerly S.E.A. Aquarium), the Skyline Luge and Siloso, Palawan and Tanjong beaches. Reach it by Sentosa Express monorail from VivoCity (about S$4), the cable car (about S$35) or the free-to-walk Sentosa Boardwalk. Allow a full day.
+
+![Sentosa island seen from the cable car](images/singapore/sentosa-island-1.jpg)
+
+![Singapore skyline seen across the water from Sentosa](images/singapore/sentosa-island-2.jpg)
 
 ### Singapore Zoo, Night Safari and Bird Paradise
 
 Mandai Wildlife Reserve in northern Singapore includes the open-concept Singapore Zoo (about 8:30–18:00, about S$48), the Night Safari (about 19:15–24:00, about S$56), Bird Paradise and River Wonders. Allow 3–4 hours per park; combo tickets save money. Take the Mandai Khatib shuttle bus from Khatib MRT (about S$3).
 
+![White tiger resting at Singapore Zoo](images/singapore/singapore-zoo-night-safari-and-bird-paradise-1.jpg)
+
+![Sarus crane at the Bird Paradise park](images/singapore/singapore-zoo-night-safari-and-bird-paradise-2.jpg)
+
 ### Chinatown
 
 Chinatown in Singapore mixes restored shophouses, temples and food. The Buddha Tooth Relic Temple (free, about 7:00–17:00) and Sri Mariamman Temple, Singapore's oldest Hindu temple, are highlights. Allow 2–3 hours, including a meal at Maxwell Food Centre or Chinatown Complex.
+
+![Colourful shophouses on Pagoda Street, Chinatown](images/singapore/chinatown-1.jpg)
+
+![Lanterns and shophouses in Singapore Chinatown](images/singapore/chinatown-2.jpg)
 
 ### Little India and Kampong Glam
 
 Little India in Singapore is a colorful district of temples, spice shops and the Tekka Centre food hall, with the 24-hour Mustafa Centre nearby. Kampong Glam, the historic Malay-Arab quarter, has the golden-domed Sultan Mosque (free, visitor hours outside prayer times) and the street-art boutiques of Haji Lane. Allow half a day for both.
 
+![Shophouses in Little India, Singapore](images/singapore/little-india-and-kampong-glam-1.jpg)
+
+![Serangoon Road in Little India](images/singapore/little-india-and-kampong-glam-2.jpg)
+
 ### Singapore Botanic Gardens
 
 Singapore Botanic Gardens is a UNESCO World Heritage Site, free and open about 5:00–24:00. The National Orchid Garden inside (about 8:30–19:00) costs about S$15. Allow 2 hours. Go early morning to avoid heat; the Jacob Ballas Children's Garden is free for families.
+
+![Bandstand on a lawn in Singapore Botanic Gardens](images/singapore/singapore-botanic-gardens-1.jpg)
+
+![Fountain and flowers in Singapore Botanic Gardens](images/singapore/singapore-botanic-gardens-2.jpg)
 
 ### Jewel Changi Airport
 
 Jewel Changi in Singapore is an airport mall with the Rain Vortex, the world's tallest indoor waterfall (about 40 m), and the Shiseido Forest Valley. The mall is open 24 hours with shops about 10:00–22:00. The waterfall and forest are free; Canopy Park attractions cost extra (about S$8–30). The Rain Vortex light show runs hourly in the evening. Allow 1–2 hours before a flight.
 
+![Rain Vortex indoor waterfall at Jewel Changi](images/singapore/jewel-changi-airport-1.jpg)
+
+![Glass dome and gardens of Jewel Changi Airport](images/singapore/jewel-changi-airport-2.jpg)
+
 ### Museums and the Civic District
 
 Singapore's Civic District holds the National Gallery Singapore (about 10:00–19:00, about S$20), the National Museum of Singapore (about S$15–25) and the ArtScience Museum at Marina Bay. Allow 2–3 hours each. Fort Canning Park nearby is free.
+
+![Colonial building in the Civic District at night](images/singapore/museums-and-the-civic-district-1.jpg)
+
 
 ## Food and Drink
 

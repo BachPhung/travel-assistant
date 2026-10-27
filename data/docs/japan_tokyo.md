@@ -127,6 +127,10 @@ Tokyo's oldest temple, with the Kaminarimon gate and Nakamise shopping street.
 - **Best time:** before 08:00 or after dark when the buildings are lit up and crowds are gone.
 - **Tip:** Nakamise shops open about 09:00–19:00; try ningyo-yaki cakes.
 
+![Hōzōmon gate of Sensō-ji in the rain](images/tokyo/senso-ji-temple-asakusa-1.jpg)
+
+![Komagata-dō hall near Sensō-ji, Asakusa](images/tokyo/senso-ji-temple-asakusa-2.jpg)
+
 ### Shibuya Crossing and Shibuya Sky
 
 The world's busiest pedestrian crossing and a rooftop observation deck above Shibuya Scramble Square.
@@ -137,6 +141,10 @@ The world's busiest pedestrian crossing and a rooftop observation deck above Shi
 - **Time needed:** 1 hour.
 - **Tip:** The crossing is free; view it from the station's walkway or nearby cafés.
 
+![Shibuya Crossing seen from above](images/tokyo/shibuya-crossing-and-shibuya-sky-1.jpg)
+
+![Shibuya Crossing from the Shibuya Sky deck](images/tokyo/shibuya-crossing-and-shibuya-sky-2.jpg)
+
 ### Meiji Jingu Shrine
 
 A peaceful Shinto shrine in a forest next to Harajuku, dedicated to Emperor Meiji.
@@ -145,6 +153,10 @@ A peaceful Shinto shrine in a forest next to Harajuku, dedicated to Emperor Meij
 - **Price:** free; the inner garden costs about ¥1,000.
 - **Time needed:** 1 hour.
 - **Tip:** Weekend mornings sometimes feature traditional weddings.
+
+![Main torii gate at Meiji Jingu](images/tokyo/meiji-jingu-shrine-1.jpg)
+
+![Wall of sake barrels offered to Meiji Jingu](images/tokyo/meiji-jingu-shrine-2.jpg)
 
 ### teamLab Planets and teamLab Borderless
 
@@ -156,6 +168,10 @@ Immersive digital art museums in Toyosu (Planets) and Azabudai Hills (Borderless
 - **Time needed:** 1.5–3 hours.
 - **Tip:** At Planets you walk barefoot through water — wear shorts or roll-up trousers.
 
+![Room of light and water at teamLab Planets](images/tokyo/teamlab-planets-and-teamlab-borderless-1.jpg)
+
+![teamLab Planets building in Toyosu](images/tokyo/teamlab-planets-and-teamlab-borderless-2.jpg)
+
 ### Tsukiji Outer Market and Toyosu Market
 
 Tsukiji Outer Market offers street food and fresh seafood. The wholesale tuna auction moved to Toyosu Market.
@@ -164,6 +180,10 @@ Tsukiji Outer Market offers street food and fresh seafood. The wholesale tuna au
 - **Price:** free entry; tamagoyaki ¥200–300, sushi breakfast ¥3,000–5,000 (~$20–33).
 - **Toyosu tuna auction:** viewable from the observation deck around 05:30–06:30; closed Sundays and most Wednesdays.
 - **Time needed:** 1.5–2 hours.
+
+![Seafood stall at Tsukiji market](images/tokyo/tsukiji-outer-market-and-toyosu-market-1.jpg)
+
+![Toyosu Market buildings by the waterfront](images/tokyo/tsukiji-outer-market-and-toyosu-market-2.jpg)
 
 ### Tokyo Skytree
 
@@ -174,6 +194,10 @@ A 634 m broadcasting tower in Oshiage with observation decks at 350 m and 450 m.
 - **Time needed:** 1.5 hours including Solamachi shopping mall below.
 - **Best time:** clear winter mornings for Mount Fuji views.
 
+![Tokyo Skytree seen from directly below](images/tokyo/tokyo-skytree-1.jpg)
+
+![Tokyo Skytree behind the Asahi headquarters at blue hour](images/tokyo/tokyo-skytree-2.jpg)
+
 ### Shinjuku Gyoen National Garden
 
 A large garden mixing Japanese, French and English styles; one of the best cherry blossom spots.
@@ -182,6 +206,10 @@ A large garden mixing Japanese, French and English styles; one of the best cherr
 - **Price:** about ¥500 (~$3.50).
 - **Rules:** alcohol is not allowed.
 - **Time needed:** 1.5–2 hours.
+
+![Lawns of Shinjuku Gyoen with the Docomo tower](images/tokyo/shinjuku-gyoen-national-garden-1.jpg)
+
+![Plant-lined walkway over a pond in Shinjuku Gyoen](images/tokyo/shinjuku-gyoen-national-garden-2.jpg)
 
 ### Akihabara
 
@@ -192,6 +220,10 @@ Tokyo's electronics, anime and gaming district.
 - **Time needed:** 2–3 hours.
 - **Tip:** Sunday afternoons the main street (Chuo-dori) becomes pedestrian-only. Tax-free shopping for electronics with passport.
 
+![Shops and signs on a street in Akihabara](images/tokyo/akihabara-1.jpg)
+
+![Busy pedestrian crossing in Akihabara](images/tokyo/akihabara-2.jpg)
+
 ### Ueno Park and Tokyo National Museum
 
 Ueno Park holds Tokyo National Museum, Ueno Zoo and several art museums.
@@ -200,6 +232,10 @@ Ueno Park holds Tokyo National Museum, Ueno Zoo and several art museums.
 - **Ueno Zoo:** closed Mondays; about ¥600 (~$4), free for children under 12.
 - **Time needed:** half a day.
 - **Tip:** Ameyoko market street next to Ueno station is good for cheap snacks.
+
+![Main building of the Tokyo National Museum](images/tokyo/ueno-park-and-tokyo-national-museum-1.jpg)
+
+![Fountain in Ueno Park before the Tokyo National Museum](images/tokyo/ueno-park-and-tokyo-national-museum-2.jpg)
 
 ### Ghibli Museum (Mitaka)
 
@@ -210,6 +246,10 @@ The whimsical museum of Studio Ghibli films in western Tokyo, about 30 minutes f
 - **Booking:** essential; tickets go on sale on the 10th of the previous month through Lawson Ticket and sell out quickly.
 - **Time needed:** 2 hours.
 
+![Entrance of the Ghibli Museum in Mitaka](images/tokyo/ghibli-museum-mitaka-1.jpg)
+
+![Laputa robot statue on the Ghibli Museum roof](images/tokyo/ghibli-museum-mitaka-2.jpg)
+
 ### Harajuku and Omotesando
 
 Harajuku's Takeshita Street is the center of youth fashion and crepes; nearby Omotesando is a tree-lined avenue of designer architecture.
@@ -219,6 +259,10 @@ Harajuku's Takeshita Street is the center of youth fashion and crepes; nearby Om
 - **Time needed:** 2 hours.
 - **Tip:** Visit on a weekday; weekends are packed.
 
+![Mirrored entrance of Tokyu Plaza Omotesando Harajuku](images/tokyo/harajuku-and-omotesando-1.jpg)
+
+![Omotesando avenue and Harajuku from above](images/tokyo/harajuku-and-omotesando-2.jpg)
+
 ### Shinjuku Omoide Yokocho and Golden Gai
 
 Narrow alleys of tiny bars and yakitori stalls in Shinjuku, best in the evening.
@@ -226,6 +270,9 @@ Narrow alleys of tiny bars and yakitori stalls in Shinjuku, best in the evening.
 - **Hours:** Omoide Yokocho approximately 17:00–midnight; Golden Gai bars roughly 20:00–late.
 - **Price:** yakitori skewers ¥200–400; Golden Gai bars often charge a ¥500–1,500 seat fee.
 - **Tip:** Some bars are members-only; look for English signs welcoming visitors. Photos are often not allowed.
+
+![Narrow lane of Omoide Yokocho in Shinjuku](images/tokyo/shinjuku-omoide-yokocho-and-golden-gai-1.jpg)
+
 
 ## Food and Drink
 

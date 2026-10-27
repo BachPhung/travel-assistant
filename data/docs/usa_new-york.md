@@ -121,6 +121,10 @@ The Statue of Liberty and Ellis Island Immigration Museum are reached by ferry f
 - **Time needed:** 4–5 hours for both islands.
 - **Tip:** Take an early ferry; security lines grow quickly.
 
+![Statue of Liberty on Liberty Island](images/new-york/statue-of-liberty-and-ellis-island-1.jpg)
+
+![Ellis Island immigration museum with Jersey City behind](images/new-york/statue-of-liberty-and-ellis-island-2.jpg)
+
 ### Central Park
 
 Central Park is New York City's 843-acre green heart, between 59th and 110th Streets.
@@ -129,6 +133,10 @@ Central Park is New York City's 843-acre green heart, between 59th and 110th Str
 - **Highlights:** Bethesda Terrace, Bow Bridge, Strawberry Fields, Belvedere Castle, the Central Park Zoo (about $20) and the Conservatory Garden.
 - **Time needed:** 2–3 hours.
 - **Tip:** Rent a bike (about $15–20 per hour) or a rowboat at the Loeb Boathouse (about $25 per hour, seasonal).
+
+![Bow Bridge seen through trees in Central Park](images/new-york/central-park-1.jpg)
+
+![Lake and skyline in Central Park](images/new-york/central-park-2.jpg)
 
 ### The Metropolitan Museum of Art
 
@@ -140,6 +148,10 @@ The Met on Fifth Avenue is one of the world's largest art museums, from Egyptian
 - **Time needed:** 3–4 hours minimum.
 - **Tip:** The rooftop garden (seasonal) has great Central Park views.
 
+![Fifth Avenue entrance of the Metropolitan Museum of Art](images/new-york/the-metropolitan-museum-of-art-1.jpg)
+
+![Fifth Avenue facade of the Metropolitan Museum of Art](images/new-york/the-metropolitan-museum-of-art-2.jpg)
+
 ### Museum of Modern Art (MoMA)
 
 MoMA in Midtown Manhattan holds Van Gogh's *Starry Night*, Warhol, Picasso and Monet's *Water Lilies*.
@@ -149,6 +161,8 @@ MoMA in Midtown Manhattan holds Van Gogh's *Starry Night*, Warhol, Picasso and M
 - **Time needed:** 2–3 hours.
 - **Tip:** Go at opening and head straight to the fifth floor for the most famous works.
 
+![Sculpture gallery at MoMA](images/new-york/museum-of-modern-art-moma-1.jpg)
+
 ### Times Square and Broadway
 
 Times Square is the neon-lit heart of New York City's Theater District.
@@ -156,6 +170,10 @@ Times Square is the neon-lit heart of New York City's Theater District.
 - **Hours:** always open; busiest 18:00–23:00.
 - **Broadway tickets:** about $80–250 at full price; the TKTS booth in Times Square sells discounted same-day tickets (20–50% off).
 - **Tip:** Most Broadway shows are dark (closed) on Mondays. Digital lotteries and rush tickets can cost $40–50.
+
+![Times Square lit up at dusk](images/new-york/times-square-and-broadway-1.jpg)
+
+![Broadway and Times Square at night](images/new-york/times-square-and-broadway-2.jpg)
 
 ### Empire State Building, Top of the Rock and Summit One Vanderbilt
 
@@ -167,6 +185,10 @@ New York City's skyline observation decks each offer a different view.
 - **Booking:** timed tickets; sunset slots cost more and sell out.
 - **Time needed:** 1–1.5 hours each.
 
+![Empire State Building seen from Top of the Rock](images/new-york/empire-state-building-top-of-the-rock-and-summit-1.jpg)
+
+![Midtown Manhattan and the Empire State Building](images/new-york/empire-state-building-top-of-the-rock-and-summit-2.jpg)
+
 ### 9/11 Memorial and Museum
 
 The reflecting pools and museum at the World Trade Center site in Lower Manhattan.
@@ -176,6 +198,10 @@ The reflecting pools and museum at the World Trade Center site in Lower Manhatta
 - **Time needed:** 2–3 hours for the museum.
 - **Tip:** Combine with One World Observatory (about $45) next door.
 
+![South pool of the 9/11 Memorial](images/new-york/9-11-memorial-and-museum-1.jpg)
+
+![Fire truck on display in the 9/11 Museum](images/new-york/9-11-memorial-and-museum-2.jpg)
+
 ### Brooklyn Bridge and DUMBO
 
 Walking the Brooklyn Bridge from Manhattan to DUMBO is one of New York City's classic free experiences.
@@ -184,6 +210,10 @@ Walking the Brooklyn Bridge from Manhattan to DUMBO is one of New York City's cl
 - **Best time:** early morning (before 08:00) or sunset to avoid crowds.
 - **Tip:** Start from the Manhattan side (City Hall station) and walk toward Brooklyn for skyline views behind you; finish at Brooklyn Bridge Park.
 
+![Brooklyn Bridge at sunset with a police boat](images/new-york/brooklyn-bridge-and-dumbo-1.jpg)
+
+![Manhattan Bridge framed by DUMBO buildings](images/new-york/brooklyn-bridge-and-dumbo-2.jpg)
+
 ### The High Line and Hudson Yards
 
 The High Line is an elevated park on a former rail line on New York City's West Side, ending at Hudson Yards and The Vessel.
@@ -191,6 +221,10 @@ The High Line is an elevated park on a former rail line on New York City's West 
 - **Hours:** typically 07:00–22:00 in summer, shorter in winter; free.
 - **Time needed:** 1 hour for the 2.3 km walk.
 - **Nearby:** Chelsea Market, Little Island park, and Edge observation deck (about $40) at Hudson Yards.
+
+![Old rail tracks along the High Line](images/new-york/the-high-line-and-hudson-yards-1.jpg)
+
+![Hudson Yards towers seen from the High Line](images/new-york/the-high-line-and-hudson-yards-2.jpg)
 
 ### American Museum of Natural History
 
@@ -201,6 +235,10 @@ The Upper West Side museum famous for dinosaur skeletons, the blue whale and the
 - **Time needed:** 3 hours.
 - **Tip:** Excellent for kids and rainy days.
 
+![Rose Center for Earth and Space glowing at night](images/new-york/american-museum-of-natural-history-1.jpg)
+
+![Large meteorite in the American Museum of Natural History](images/new-york/american-museum-of-natural-history-2.jpg)
+
 ### Grand Central Terminal
 
 New York City's Beaux-Arts train station, with a famous celestial ceiling and the Whispering Gallery.
@@ -208,6 +246,9 @@ New York City's Beaux-Arts train station, with a famous celestial ceiling and th
 - **Hours:** typically 05:30–02:00 daily; free.
 - **Time needed:** 30–45 minutes.
 - **Tip:** Eat in the lower-level dining concourse.
+
+![Main Concourse of Grand Central Terminal](images/new-york/grand-central-terminal-1.jpg)
+
 
 ## Food and Drink
 

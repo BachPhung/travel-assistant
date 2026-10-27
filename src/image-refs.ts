@@ -6,7 +6,7 @@ const MD_IMAGE = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 // [image:42]: no spaces inside, so the splitter never cuts it;
 export const MARKER = /\[image:([1-9]\d{0,9})\]/g;
 const IMAGE_FILE = /\.(jpe?g|png|webp)$/;
-const MAX_REFS = 20;
+const MAX_REFS = 30;
 
 export const sha256 = (data: string | Uint8Array) =>
   createHash('sha256').update(data).digest('hex');

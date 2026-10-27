@@ -10,7 +10,7 @@ A photo a travel guide shows, identified by the content of its file rather than 
 ## Accepted Originals
 - JPEG, PNG or WebP, judged by the file's content, not its extension; at most 15 MB and 40 million pixels.
 - A reference names a lowercase `.jpg`, `.jpeg`, `.png` or `.webp` file by a relative path inside the guide's own folder. Any other reference is rejected.
-- At most the first 20 image references of a guide are considered.
+- At most the first 30 image references of a guide are considered.
 
 ## Served Variants
 - Each image is served as WebP at quality 80 in two widths, 480 and 1200 pixels, never enlarged, upright per its EXIF orientation, with all metadata (including location) removed.

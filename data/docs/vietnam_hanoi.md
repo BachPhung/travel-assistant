@@ -88,29 +88,64 @@ Hanoi's neighborhoods offer very different experiences, from the noisy Old Quart
 ### Hoan Kiem Lake & Ngoc Son Temple
 Hoan Kiem Lake is the heart of Hanoi; the red Huc Bridge leads to Ngoc Son Temple. The lake is free; the temple is open about 08:00–18:00, ticket approximately 30,000 VND (~$1.2). Allow 45 minutes. Go at 06:00 for tai chi, or on weekend evenings when nearby streets are pedestrian-only (Friday 19:00 to Sunday midnight).
 
+![Hoan Kiem Lake seen from Ngoc Son Temple](images/hanoi/hoan-kiem-lake-ngoc-son-temple-1.jpg)
+
+![Gate of Ngoc Son Temple on Hoan Kiem Lake](images/hanoi/hoan-kiem-lake-ngoc-son-temple-2.jpg)
+
 ### Old Quarter
 Hanoi's Old Quarter is a free maze of streets traditionally named after the goods once sold there (Hang Bac – silver, Hang Gai – silk). Allow 2–3 hours on foot; best in the morning or after 18:00. Tip: visit the restored tube house at 87 Ma May (about 10,000 VND).
+
+![Street life in the Hanoi Old Quarter](images/hanoi/old-quarter-1.jpg)
+
+![Vendors on a street in the Old Quarter](images/hanoi/old-quarter-2.jpg)
 
 ### Temple of Literature
 The Temple of Literature (Van Mieu – Quoc Tu Giam) in Hanoi was Vietnam's first university, founded in 1070. Open approximately 08:00–17:00 daily (a little longer in summer); ticket about 70,000 VND (~$2.8). Allow 1–1.5 hours. Arrive at opening to avoid tour groups; dress modestly. Evening night tours run on some days.
 
+![Main gate of the Temple of Literature](images/hanoi/temple-of-literature-1.jpg)
+
+![Garden courtyard in the Temple of Literature](images/hanoi/temple-of-literature-2.jpg)
+
 ### Ho Chi Minh Mausoleum & One Pillar Pagoda
 The Ho Chi Minh Mausoleum in Hanoi's Ba Dinh Square is open mornings only, roughly 07:30–10:30 (07:00 in summer, to 11:00 on weekends), and is usually closed on Mondays and Fridays and for maintenance in autumn (often September–November). Entry is free. Cover shoulders and knees; no photos inside. The One Pillar Pagoda next door is free; the Presidential Palace grounds cost about 40,000 VND. Allow 2–3 hours.
+
+![Ho Chi Minh Mausoleum on Ba Dinh Square](images/hanoi/ho-chi-minh-mausoleum-one-pillar-pagoda-1.jpg)
 
 ### Hoa Lo Prison Museum
 Hoa Lo Prison in Hanoi is a former French colonial prison, later known to American POWs as the "Hanoi Hilton". Open about 08:00–17:00 daily; ticket approximately 50,000 VND (~$2). Allow 1–1.5 hours; rent the audio guide. Some content is graphic.
 
+![Maison Centrale gate of Hoa Lo Prison](images/hanoi/hoa-lo-prison-museum-1.jpg)
+
+![Prisoner figures in shackles at Hoa Lo Prison Museum](images/hanoi/hoa-lo-prison-museum-2.jpg)
+
 ### Vietnam Museum of Ethnology
 The Vietnam Museum of Ethnology in Hanoi's Cau Giay district has excellent exhibits on Vietnam's 54 ethnic groups and full-size traditional houses. Open 08:30–17:30, closed Mondays; ticket about 40,000 VND (~$1.6). Allow 2–3 hours. About 25 minutes by Grab from the Old Quarter; great for kids.
+
+![Stilt house in the garden of the Vietnam Museum of Ethnology](images/hanoi/vietnam-museum-of-ethnology-1.jpg)
+
+![Traditional wooden house at the Museum of Ethnology](images/hanoi/vietnam-museum-of-ethnology-2.jpg)
 
 ### Train Street
 Hanoi's Train Street is a narrow row of houses and cafés lining a working railway track between Le Duan and Phung Hung. Access is sometimes restricted by police for safety. Trains typically pass in the evening; ask a café for times and always step back when told.
 
+![Cafés along the tracks of Hanoi Train Street](images/hanoi/train-street-1.jpg)
+
+![Motorbikes crossing the rails on Train Street](images/hanoi/train-street-2.jpg)
+
 ### Water Puppet Theatre
 Thang Long Water Puppet Theatre near Hoan Kiem Lake stages Hanoi's traditional art form performed on water. Shows run several times daily, typically from about 15:00 to 20:00, lasting 45–50 minutes. Tickets are approximately 100,000–200,000 VND (~$4–8). Book ahead in high season; good for kids and rainy days.
 
+![Water puppets performing at Thang Long theatre](images/hanoi/water-puppet-theatre-1.jpg)
+
+![Water puppet stage at Thang Long theatre](images/hanoi/water-puppet-theatre-2.jpg)
+
 ### West Lake & Tran Quoc Pagoda
 West Lake (Ho Tay) is Hanoi's largest lake, with cafés and a 17 km cycling loop. Tran Quoc Pagoda, Hanoi's oldest, is free, about 08:00–16:00. Allow 1–2 hours; best at sunset.
+
+![Tran Quoc Pagoda on West Lake](images/hanoi/west-lake-tran-quoc-pagoda-1.jpg)
+
+![Arched gate leading to Tran Quoc Pagoda](images/hanoi/west-lake-tran-quoc-pagoda-2.jpg)
+
 
 ## Food and Drink
 

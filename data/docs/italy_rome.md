@@ -122,6 +122,10 @@ Rome's major sights require timed tickets; book online, especially for the Colos
 - **Booking:** timed entry essential; underground tours sell out weeks ahead.
 - **Time needed:** 4–5 hours for all three. **Tip:** start early.
 
+![The Colosseum in Rome](images/rome/colosseum-roman-forum-and-palatine-hill-1.jpg)
+
+![Ruins and an umbrella pine on the Palatine Hill](images/rome/colosseum-roman-forum-and-palatine-hill-2.jpg)
+
 ### Vatican Museums and Sistine Chapel
 
 - **What:** papal art collections ending with Michelangelo's Sistine Chapel ceiling.
@@ -130,12 +134,20 @@ Rome's major sights require timed tickets; book online, especially for the Colos
 - **Dress code:** shoulders and knees covered. **Time needed:** 3–4 hours.
 - **Tip:** book the first slot of the day.
 
+![Sistine Chapel ceiling frescoes by Michelangelo](images/rome/vatican-museums-and-sistine-chapel-1.jpg)
+
+![Painted corridor towards the Sistine Chapel, Vatican Museums](images/rome/vatican-museums-and-sistine-chapel-2.jpg)
+
 ### St. Peter's Basilica
 
 - **What:** the world's largest church, with Michelangelo's Pietà.
 - **Hours:** typically 07:00–19:00 (18:30 in winter); closed during some papal ceremonies.
 - **Price:** free entry; dome climb approximately €10 (stairs) to €15 (part lift), 320+ steps.
 - **Time needed:** 1.5–2 hours. **Tip:** come at 07:00; Wednesday mornings are busy with the papal audience.
+
+![St. Peter's Square and Basilica](images/rome/st-peter-s-basilica-1.jpg)
+
+![Michelangelo's dome of St. Peter's Basilica](images/rome/st-peter-s-basilica-2.jpg)
 
 ### Pantheon
 
@@ -144,16 +156,28 @@ Rome's major sights require timed tickets; book online, especially for the Colos
 - **Price:** approximately €5; free for under-18s.
 - **Time needed:** 30 minutes. **Tip:** visit when it rains to see raindrops fall through the oculus.
 
+![Pantheon portico on Piazza della Rotonda](images/rome/pantheon-1.jpg)
+
+![Coffered dome and oculus inside the Pantheon](images/rome/pantheon-2.jpg)
+
 ### Trevi Fountain
 
 - **What:** Baroque fountain; toss a coin over your shoulder to ensure your return to Rome.
 - **Hours:** always visible; access to the basin area may be regulated and, since 2026, a small fee (approximately €2) applies during the day. Check current rules.
 - **Time needed:** 20 minutes. **Tip:** visit early morning or late at night to avoid crowds.
 
+![Trevi Fountain seen from the front](images/rome/trevi-fountain-1.jpg)
+
+![Statues and cascades of the Trevi Fountain](images/rome/trevi-fountain-2.jpg)
+
 ### Piazza Navona and the Spanish Steps
 
 - **Piazza Navona:** Baroque square with Bernini's Fountain of the Four Rivers; free, best in the evening.
 - **Spanish Steps:** 135 steps up to Trinità dei Monti; sitting on the steps is prohibited and fined (fines from approximately €250).
+
+![Piazza Navona and Sant'Agnese in Agone](images/rome/piazza-navona-and-the-spanish-steps-1.jpg)
+
+![Fountain of the Four Rivers in Piazza Navona](images/rome/piazza-navona-and-the-spanish-steps-2.jpg)
 
 ### Borghese Gallery
 
@@ -162,11 +186,19 @@ Rome's major sights require timed tickets; book online, especially for the Colos
 - **Price:** approximately €15–22 including booking fee.
 - **Booking:** reservation required; entry in 2-hour slots. **Time needed:** 2 hours.
 
+![Galleria Borghese villa in Rome](images/rome/borghese-gallery-1.jpg)
+
+![Bernini's Apollo and Daphne at the Galleria Borghese](images/rome/borghese-gallery-2.jpg)
+
 ### Castel Sant'Angelo
 
 - **What:** Hadrian's mausoleum turned papal fortress, with a rooftop terrace view of St. Peter's.
 - **Hours:** about 09:00–19:30. **Closed Mondays.**
 - **Price:** approximately €16. **Time needed:** 1.5 hours.
+
+![Castel Sant'Angelo and Ponte Sant'Angelo over the Tiber](images/rome/castel-sant-angelo-1.jpg)
+
+![Castel Sant'Angelo lit at dusk](images/rome/castel-sant-angelo-2.jpg)
 
 ### Capitoline Museums
 
@@ -174,12 +206,17 @@ Rome's major sights require timed tickets; book online, especially for the Colos
 - **Hours:** daily about 09:30–19:30.
 - **Price:** approximately €15. **Time needed:** 2 hours.
 
+![Capitoline Wolf bronze at the Capitoline Museums](images/rome/capitoline-museums-1.jpg)
+
 ### Appian Way and the Catacombs
 
 - **What:** ancient Roman road lined with tombs; early Christian catacombs such as San Callisto.
 - **Hours:** catacombs about 09:00–12:00 and 14:00–17:00; San Callisto **closed Wednesdays**.
 - **Price:** catacombs approximately €10 with a guide.
 - **Tip:** rent a bike on Sunday, when part of the road is car-free.
+
+![Basilica of San Sebastiano on the Appian Way](images/rome/appian-way-and-the-catacombs-1.jpg)
+
 
 ## Food and Drink
 

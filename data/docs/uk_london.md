@@ -121,6 +121,8 @@ London has many free museums, while paid landmarks are often cheaper when booked
 - **Booking:** free timed entry recommended. **Time needed:** 2–3 hours.
 - **Tip:** arrive at opening or on Friday evening.
 
+![Parthenon sculptures in the British Museum](images/london/british-museum-1.jpg)
+
 ### Tower of London
 
 - **What:** medieval fortress and home of the Crown Jewels; Yeoman Warder (Beefeater) tours included.
@@ -128,16 +130,28 @@ London has many free museums, while paid landmarks are often cheaper when booked
 - **Price:** approximately £35 adult, cheaper online.
 - **Time needed:** 3 hours. **Tip:** see the Crown Jewels first.
 
+![Tower of London seen from the Thames](images/london/tower-of-london-1.jpg)
+
+![Guards at a gate of the Tower of London](images/london/tower-of-london-2.jpg)
+
 ### Westminster Abbey, Houses of Parliament and Big Ben
 
 - **Westminster Abbey:** coronation church; open to visitors Monday–Saturday roughly 09:30–15:30 (last entry), **closed to sightseers on Sundays** (worship only). Approximately £30.
 - **Houses of Parliament:** tours mostly Saturdays, approximately £30–35.
 - **Time needed:** 2–3 hours together.
 
+![Houses of Parliament and Westminster Bridge](images/london/westminster-abbey-houses-of-parliament-and-big-b-1.jpg)
+
+![Westminster Abbey and Parliament seen from the London Eye](images/london/westminster-abbey-houses-of-parliament-and-big-b-2.jpg)
+
 ### Buckingham Palace and the Changing of the Guard
 
 - **Changing of the Guard:** typically 11:00 on Monday, Wednesday, Friday and Sunday (more often in summer); free. Arrive 45 minutes early near the Victoria Memorial.
 - **State Rooms:** open approximately July–September, about £35, booking needed.
+
+![Guards band marching at Buckingham Palace](images/london/buckingham-palace-and-the-changing-of-the-guard-1.jpg)
+
+![Guard sentry box at Buckingham Palace](images/london/buckingham-palace-and-the-changing-of-the-guard-2.jpg)
 
 ### London Eye
 
@@ -146,11 +160,19 @@ London has many free museums, while paid landmarks are often cheaper when booked
 - **Price:** approximately £30–40 online, more at the gate.
 - **Tip:** book a sunset slot; the Sky Garden is a free alternative.
 
+![London Eye by day from the river bank](images/london/london-eye-1.jpg)
+
+![London Eye at twilight](images/london/london-eye-2.jpg)
+
 ### Tower Bridge
 
 - **What:** Victorian bascule bridge with high-level glass-floor walkways and engine rooms.
 - **Hours:** typically 09:30–18:00 daily.
 - **Price:** approximately £14. **Time needed:** 1–1.5 hours.
+
+![Tower Bridge lit up at night](images/london/tower-bridge-1.jpg)
+
+![Tower Bridge and the City seen from above](images/london/tower-bridge-2.jpg)
 
 ### Natural History Museum, Science Museum and V&A
 
@@ -158,10 +180,18 @@ London has many free museums, while paid landmarks are often cheaper when booked
 - **Hours:** about 10:00–17:45/18:00 daily; V&A open until 22:00 on Fridays.
 - **Price:** free; Science Museum Wonderlab approximately £12.
 
+![Hintze Hall inside the Natural History Museum](images/london/natural-history-museum-science-museum-and-v-a-1.jpg)
+
+![Natural History Museum facade on Cromwell Road](images/london/natural-history-museum-science-museum-and-v-a-2.jpg)
+
 ### Tate Modern and National Gallery
 
 - **Tate Modern:** modern art in a former power station on the South Bank, daily 10:00–18:00, free.
 - **National Gallery:** Van Gogh, Turner and da Vinci on Trafalgar Square, daily 10:00–18:00, Friday until 21:00, free.
+
+![Tate Modern and its chimney by the Thames](images/london/tate-modern-and-national-gallery-1.jpg)
+
+![National Gallery and fountains on Trafalgar Square](images/london/tate-modern-and-national-gallery-2.jpg)
 
 ### St Paul's Cathedral
 
@@ -169,12 +199,21 @@ London has many free museums, while paid landmarks are often cheaper when booked
 - **Hours:** sightseeing Monday–Saturday about 08:30–16:30; **Sundays for worship only**.
 - **Price:** approximately £26, cheaper online. **Time needed:** 1.5–2 hours.
 
+![St Paul's Cathedral at the end of the Millennium Bridge](images/london/st-paul-s-cathedral-1.jpg)
+
+![London and the Thames seen from St Paul's Cathedral](images/london/st-paul-s-cathedral-2.jpg)
+
 ### Borough Market
 
 - **What:** one of London's oldest food markets, under the railway near London Bridge.
 - **Hours:** typically Tuesday–Sunday about 10:00–17:00 (Saturday from 09:00, Sunday until 16:00); fewer traders on Monday.
 - **Price:** free to enter; street food approximately £8–15.
 - **Tip:** arrive before noon.
+
+![Stalls under the roof of Borough Market](images/london/borough-market-1.jpg)
+
+![Borough Market entrance sign and crowds](images/london/borough-market-2.jpg)
+
 
 ## Food and Drink
 
