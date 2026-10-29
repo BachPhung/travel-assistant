@@ -1,0 +1,407 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Chat request: POST /api/chat/stream",
+  "output": ".archify/sequence-web-request-20261029-071253/web-request.html",
+  "locale": "en",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/BachPhung/travel-assistant.git",
+   "provider": "github",
+   "revision": "8bce01fceb5f4550ffb046807a7c1e0f832a7b2b"
+  },
+  "legend": {
+   "entries": {
+    "dashed": {
+     "label": "optional side call"
+    }
+   }
+  }
+ },
+ "participants": [
+  {
+   "id": "browser",
+   "type": "frontend",
+   "label": "Browser",
+   "sublabel": "React app",
+   "sources": [
+    {
+     "path": "web/src/api.ts",
+     "line": 51,
+     "end_line": 64,
+     "label": "fetch + Bearer"
+    },
+    {
+     "path": "web/src/api.ts",
+     "line": 75,
+     "end_line": 80
+    }
+   ]
+  },
+  {
+   "id": "cf",
+   "type": "cloud",
+   "label": "CloudFront",
+   "sublabel": "bachphung.dev",
+   "sources": [
+    {
+     "path": "infra/lib/web-stack.ts",
+     "line": 140,
+     "end_line": 153,
+     "label": "/api/* behavior"
+    }
+   ]
+  },
+  {
+   "id": "alb",
+   "type": "cloud",
+   "label": "ALB",
+   "sublabel": "origin.bachphung.dev",
+   "sources": [
+    {
+     "path": "infra/lib/travel-stack.ts",
+     "line": 155,
+     "end_line": 187
+    }
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API (Fastify)",
+   "sublabel": "Fargate task",
+   "sources": [
+    {
+     "path": "src/server.ts",
+     "line": 39,
+     "end_line": 43,
+     "label": "plugins order"
+    },
+    {
+     "path": "src/auth.ts",
+     "line": 19,
+     "end_line": 47,
+     "label": "JWT verify"
+    },
+    {
+     "path": "src/chat-routes.ts",
+     "line": 160,
+     "end_line": 297,
+     "label": "/chat/stream"
+    }
+   ]
+  },
+  {
+   "id": "rds",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "RDS + pgvector",
+   "sources": [
+    {
+     "path": "src/quota.ts",
+     "line": 11,
+     "end_line": 27,
+     "label": "daily quota"
+    },
+    {
+     "path": "src/graph.ts",
+     "line": 227,
+     "end_line": 251,
+     "label": "checkpointer + store"
+    },
+    {
+     "path": "src/vector-store.ts",
+     "line": 26,
+     "end_line": 41
+    }
+   ]
+  },
+  {
+   "id": "voyage",
+   "type": "external",
+   "label": "Voyage AI",
+   "sublabel": "voyage-3.5",
+   "sources": [
+    {
+     "path": "src/vector-store.ts",
+     "line": 7,
+     "end_line": 12
+    }
+   ]
+  },
+  {
+   "id": "claude",
+   "type": "external",
+   "label": "Anthropic",
+   "sublabel": "Claude",
+   "sources": [
+    {
+     "path": "src/graph.ts",
+     "line": 65,
+     "end_line": 134,
+     "label": "rewrite + grade"
+    },
+    {
+     "path": "src/answer-with-tools.ts",
+     "line": 34,
+     "end_line": 48,
+     "label": "answer + tools"
+    },
+    {
+     "path": "src/graph.ts",
+     "line": 193,
+     "end_line": 221,
+     "label": "remember"
+    }
+   ]
+  },
+  {
+   "id": "meteo",
+   "type": "external",
+   "label": "Open-Meteo",
+   "sublabel": "weather API",
+   "sources": [
+    {
+     "path": "src/tools/weather.ts",
+     "line": 191,
+     "end_line": 191
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "from": 182,
+   "to": 320,
+   "label": "Edge + auth"
+  },
+  {
+   "from": 322,
+   "to": 454,
+   "label": "Quota + open SSE"
+  },
+  {
+   "from": 456,
+   "to": 662,
+   "label": "LangGraph: search + grade"
+  },
+  {
+   "from": 664,
+   "to": 922,
+   "label": "Answer + remember"
+  }
+ ],
+ "messages": [
+  {
+   "id": "post",
+   "from": "browser",
+   "to": "cf",
+   "y": 194,
+   "label": "POST /api/chat/stream + Bearer",
+   "variant": "emphasis"
+  },
+  {
+   "id": "forward",
+   "from": "cf",
+   "to": "alb",
+   "y": 224,
+   "label": "HTTPS, uncached",
+   "variant": "default",
+   "note": "no cache, no compression"
+  },
+  {
+   "id": "toapi",
+   "from": "alb",
+   "to": "api",
+   "y": 279,
+   "label": ":3000",
+   "variant": "default",
+   "note": "rate limit, then JWT → 401"
+  },
+  {
+   "id": "quota",
+   "from": "api",
+   "to": "rds",
+   "y": 334,
+   "label": "consume daily quota",
+   "variant": "security",
+   "note": "used up → 429"
+  },
+  {
+   "id": "quotaok",
+   "from": "rds",
+   "to": "api",
+   "y": 378,
+   "label": "ok",
+   "variant": "return"
+  },
+  {
+   "id": "thread",
+   "from": "api",
+   "to": "rds",
+   "y": 408,
+   "label": "touch thread (sidebar)",
+   "variant": "dashed"
+  },
+  {
+   "id": "sseopen",
+   "from": "api",
+   "to": "browser",
+   "y": 438,
+   "label": "200 SSE · event: status",
+   "variant": "return"
+  },
+  {
+   "id": "ckpt",
+   "from": "api",
+   "to": "rds",
+   "y": 468,
+   "label": "load checkpoint sub:threadId",
+   "variant": "default"
+  },
+  {
+   "id": "rewrite",
+   "from": "api",
+   "to": "claude",
+   "y": 498,
+   "label": "rewrite query + language",
+   "variant": "default"
+  },
+  {
+   "id": "embed",
+   "from": "api",
+   "to": "voyage",
+   "y": 528,
+   "label": "embed query",
+   "variant": "default"
+  },
+  {
+   "id": "search",
+   "from": "api",
+   "to": "rds",
+   "y": 558,
+   "label": "pgvector top 6, score ≥ 0.6",
+   "variant": "emphasis",
+   "note": "error → no sources"
+  },
+  {
+   "id": "grade",
+   "from": "api",
+   "to": "claude",
+   "y": 602,
+   "label": "grade passages",
+   "variant": "default",
+   "note": "none → retry (max 2)"
+  },
+  {
+   "id": "images",
+   "from": "api",
+   "to": "browser",
+   "y": 646,
+   "label": "event: images + status",
+   "variant": "return"
+  },
+  {
+   "id": "answer",
+   "from": "api",
+   "to": "claude",
+   "y": 676,
+   "label": "answer with tools (stream)",
+   "variant": "emphasis"
+  },
+  {
+   "id": "weather",
+   "from": "api",
+   "to": "meteo",
+   "y": 706,
+   "label": "forecast / climate",
+   "variant": "dashed",
+   "note": "tool call only, ≤ 3 rounds"
+  },
+  {
+   "id": "tokens",
+   "from": "claude",
+   "to": "api",
+   "y": 761,
+   "label": "answer tokens",
+   "variant": "return"
+  },
+  {
+   "id": "tokensout",
+   "from": "api",
+   "to": "browser",
+   "y": 791,
+   "label": "event: token …",
+   "variant": "return"
+  },
+  {
+   "id": "memory",
+   "from": "api",
+   "to": "claude",
+   "y": 821,
+   "label": "extract memories",
+   "variant": "default"
+  },
+  {
+   "id": "save",
+   "from": "api",
+   "to": "rds",
+   "y": 851,
+   "label": "save memories + checkpoint",
+   "variant": "default"
+  },
+  {
+   "id": "done",
+   "from": "api",
+   "to": "browser",
+   "y": 881,
+   "label": "event: done (sources, traceId)",
+   "variant": "return",
+   "note": "timeout / error → event: error"
+  }
+ ],
+ "activations": [
+  {
+   "participant": "browser",
+   "from": 189,
+   "to": 920,
+   "type": "frontend"
+  },
+  {
+   "participant": "api",
+   "from": 279,
+   "to": 916,
+   "type": "backend"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Gates",
+   "items": [
+    "Per-IP rate limit (100/min) runs before auth, so tokenless requests are limited too",
+    "Cognito access token checked against JWKS (RS256, client_id): 401 if invalid",
+    "Per-user and global daily quota in usage_daily: 429 + Retry-After"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "SSE stream",
+   "items": [
+    "Events: status, images, token, reset, done, error; ping every 15s",
+    "CloudFront forwards /api/* uncached and uncompressed, with the Authorization header",
+    "Client disconnect aborts the graph; 90s timeout sends event: error"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Side effects",
+   "items": [
+    "Thread upsert for the sidebar: a failure is only logged",
+    "Memories saved per user (sub) after the answer",
+    "Anthropic, Voyage and Open-Meteo calls leave through fck-nat; Langfuse not drawn"
+   ]
+  }
+ ]
+}

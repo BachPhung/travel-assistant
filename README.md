@@ -156,6 +156,12 @@ The CDK app in `infra/` has five stacks, all in `eu-north-1` except `TravelWebCe
 
 Flows, service list and design decisions: [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md). The diagram source is [`aws-architecture.drawio`](docs/architecture/aws-architecture.drawio); the PNG embeds it too, so either opens for editing in draw.io.
 
+### A chat request, end to end
+
+![Chat request sequence: browser, CloudFront, ALB, API, PostgreSQL, Voyage, Anthropic, Open-Meteo](docs/architecture/web-request.svg)
+
+What happens to one question on `POST /api/chat/stream`: rate limit and Cognito token check, daily quota, the LangGraph search-and-grade loop, the streamed answer (with weather tools when needed) and the memories saved afterwards. The interactive version, with links from each participant to its source lines, is [`web-request.html`](docs/architecture/web-request.html) (open it locally); its source is [`web-request.archify.json`](docs/architecture/web-request.archify.json), rendered with [Archify](https://github.com/tt-a1i/archify).
+
 One-time setup:
 
 1. `aws login --profile travel-dev`, then `cd infra && npx cdk bootstrap`.

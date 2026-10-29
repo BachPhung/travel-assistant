@@ -11,3 +11,6 @@ infra/.db-snapshot
 
 # WebP variants written by local ingest (src/media.ts)
 data/media/
+
+# Archify working folders (finished diagrams live in docs/architecture)
+.archify/
