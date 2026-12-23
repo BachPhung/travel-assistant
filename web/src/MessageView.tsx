@@ -1,5 +1,8 @@
 import Markdown from 'react-markdown';
-import { placeOf } from './destinations.ts';
+import { failureText, statusText } from './i18n/failure-text.ts';
+import { useLanguage, useMessages } from './i18n/language.ts';
+import type { Language } from './i18n/languages.ts';
+import { cityName } from './i18n/places.ts';
 import { IMAGE_PREFIX, mediaUrl, placeImages, type ImageRef } from './image-markers.ts';
 import type { Message } from './useChat.ts';
 
@@ -9,15 +12,15 @@ type Props = {
 };
 
 // The model cites a guide as [france_paris.md]. Turn that into a link to "#cite-<file>" so the
-// renderer below can show the city name instead of a file name.
+// renderer below can show the city's name, in the interface language, instead of a file name.
 const CITATION = /\[([\w-]+\.md(?:\s*,\s*[\w-]+\.md)*)\]/g;
 const CITE_PREFIX = '#cite-';
 
-const linkCitations = (text: string) =>
+const linkCitations = (text: string, language: Language) =>
   text.replace(CITATION, (_match, list: string) =>
     list
       .split(/\s*,\s*/)
-      .map((source) => `[${placeOf(source).city}](${CITE_PREFIX}${source})`)
+      .map((source) => `[${cityName(source, language)}](${CITE_PREFIX}${source})`)
       .join(' '),
   );
 
@@ -51,6 +54,7 @@ type AnswerTextProps = {
 // Our own pictures come only from the allowlist, through placeImages, as <AnswerImage>.
 // Links need a click, and open in a new tab without access to this page.
 export function AnswerText({ text, images }: AnswerTextProps) {
+  const language = useLanguage();
   const { text: placed, shown } = placeImages(text, images);
   return (
     <div className="answer-text">
@@ -80,13 +84,14 @@ export function AnswerText({ text, images }: AnswerTextProps) {
           },
         }}
       >
-        {linkCitations(placed)}
+        {linkCitations(placed, language)}
       </Markdown>
     </div>
   );
 }
 
 export function MessageView({ message: m, onRate }: Props) {
+  const t = useMessages();
   if (m.role === 'user') {
     return (
       <article className="question">
@@ -97,16 +102,17 @@ export function MessageView({ message: m, onRate }: Props) {
   return (
     <article className="answer" aria-busy={Boolean(m.status)}>
       {m.text && <AnswerText text={m.text} images={m.images} />}
-      {m.status && <p className="status">{m.status}</p>}
+      {m.stopped && <p className="stopped">{t.chat.stopped}</p>}
+      {m.status && <p className="status">{statusText(t, m.status)}</p>}
       {m.error && (
         <p className="error" role="alert">
-          {m.error}
+          {failureText(t, m.error)}
         </p>
       )}
       {m.traceId && (
-        <div className="feedback" role="group" aria-label="Was this answer useful?">
+        <div className="feedback" role="group" aria-label={t.chat.feedback}>
           <button
-            aria-label="Useful"
+            aria-label={t.chat.useful}
             aria-pressed={m.feedback === 1}
             disabled={m.feedback !== undefined}
             onClick={() => onRate(1)}
@@ -114,7 +120,7 @@ export function MessageView({ message: m, onRate }: Props) {
             👍
           </button>
           <button
-            aria-label="Not useful"
+            aria-label={t.chat.notUseful}
             aria-pressed={m.feedback === 0}
             disabled={m.feedback !== undefined}
             onClick={() => onRate(0)}

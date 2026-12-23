@@ -6,6 +6,9 @@ An account's past conversations: listed, reopened and continued.
 - constrained_by → [Account](../concepts/account.md) — an account sees only its own threads
 - constrained_by → [Conversation Thread](../concepts/conversation-thread.md) — titles, ids and update times
 
+## Dependencies
+- depends_on → [Interface Language](interface-language.md) — texts quoted here are the English ones; each is shown in the interface language
+
 ## Listing
 - The list holds the account's 50 most recently updated threads, newest first, each with its title and update time.
 - Threads are grouped by the viewer's local date: Today, Yesterday, Previous 7 days, Earlier.

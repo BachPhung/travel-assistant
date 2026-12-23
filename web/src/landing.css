@@ -1,7 +1,7 @@
 /* The signed-out page: the promise and the way in, beside photos of the cities the guides cover. */
 
 .landing {
-  --page: min(1160px, 100%);
+  --page: min(1240px, 100%);
 
   min-height: 100dvh;
 }
@@ -20,11 +20,17 @@
   padding-block: 28px;
 }
 
+.landing-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* ── Hero: the promise on the left, the city photos on the right ─────── */
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); /* the photo gets the wider half */
   align-items: center;
   gap: clamp(40px, 6vw, 88px);
   padding-block: clamp(32px, 8vh, 96px) clamp(56px, 10vh, 112px);
@@ -108,14 +114,8 @@
 
 .cities-foot {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-end;
   padding-top: 10px;
-}
-
-.cities-foot .fineprint {
-  padding-top: 5px; /* its first line is level with the buttons */
 }
 
 .cities-controls {

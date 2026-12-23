@@ -2,10 +2,13 @@ import { z } from 'zod';
 import { getAccessToken } from './auth.ts';
 import { readSse, type SseMessage } from './sse.ts';
 import { ImageRef } from './image-markers.ts';
+import { failed, failureOf, type Failure } from './i18n/failure-text.ts';
 
-// Mirrors the server's SSE contract (src/chat-routes.ts)
+// Mirrors the server's SSE contract (src/chat-routes.ts). `code` names a status or an error so that
+// it can be told in the visitor's language; it is optional, and any string: an event that failed
+// this check would be dropped, and a dropped error shows as a lost connection
 const StreamEvent = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('status'), label: z.string() }),
+  z.object({ type: z.literal('status'), label: z.string(), code: z.string().optional() }),
   z.object({ type: z.literal('token'), text: z.string() }),
   z.object({ type: z.literal('reset') }), // the text so far came before a tool call: drop it
   z.object({ type: z.literal('images'), images: z.array(ImageRef).max(12) }),
@@ -14,7 +17,7 @@ const StreamEvent = z.discriminatedUnion('type', [
     sources: z.array(z.string()),
     traceId: z.string().optional(), // absent when tracing is off
   }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  z.object({ type: z.literal('error'), message: z.string(), code: z.string().optional() }),
 ]);
 
 export type StreamEvent = z.infer<typeof StreamEvent>;
@@ -30,27 +33,24 @@ export type HistoryMessage = z.infer<typeof HistoryMessage>;
 const ThreadSummary = z.object({ threadId: z.string(), title: z.string(), updatedAt: z.string() });
 export type ThreadSummary = z.infer<typeof ThreadSummary>;
 
-// Every error body the API sends carries a user-facing `message` (quota, rate limit, timeout)
-const ErrorBody = z.object({ message: z.string() });
-
-/** A failed API call with a message that is safe to show to the user */
+/** A failed API call; `failure` is what to tell the user about it, in whatever language they read */
 export class ApiError extends Error {
-  readonly status: number; // declared as a field: parameter properties aren't erasable syntax
+  readonly failure: Failure; // declared as a field: parameter properties aren't erasable syntax
 
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(failure: Failure) {
+    super(failure.code ?? failure.serverText ?? `HTTP ${failure.status}`);
     this.name = 'ApiError';
-    this.status = status;
+    this.failure = failure;
   }
 
   get isSignedOut() {
-    return this.status === 401;
+    return this.failure.status === 401;
   }
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const token = await getAccessToken();
-  if (!token) throw new ApiError('Please sign in again.', 401);
+  if (!token) throw new ApiError(failed('signedOut', 401));
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: {
@@ -59,17 +59,8 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
       ...init.headers,
     },
   });
-  if (!res.ok) throw new ApiError(await errorMessage(res), res.status);
+  if (!res.ok) throw new ApiError(failureOf(res.status, await res.json().catch(() => null)));
   return res;
-}
-
-async function errorMessage(res: Response): Promise<string> {
-  if (res.status === 401) return 'Please sign in again.';
-  const body = ErrorBody.safeParse(await res.json().catch(() => null));
-  if (body.success) return body.data.message;
-  return res.status === 429
-    ? 'Too many requests, please wait a moment and try again.'
-    : `Something went wrong (${res.status}). Please try again.`;
 }
 
 /** Streams one answer; aborting `signal` stops the server's graph too */
@@ -83,7 +74,7 @@ export async function* streamChat(
     body: JSON.stringify({ threadId, message }),
     signal,
   });
-  if (!res.body) throw new ApiError('The server sent no answer.', res.status);
+  if (!res.body) throw new ApiError(failed('noAnswer', res.status));
 
   let finished = false;
   for await (const sse of readSse(res.body)) {
@@ -93,7 +84,7 @@ export async function* streamChat(
     yield event;
   }
   // The connection closed without done/error: a deploy, a crash or a network drop
-  if (!finished) throw new ApiError('The connection was lost. Please try again.', 0);
+  if (!finished) throw new ApiError(failed('connectionLost'));
 }
 
 export async function loadHistory(threadId: string): Promise<HistoryMessage[]> {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { placeOf } from './destinations.ts';
+import { useLanguage, useMessages } from './i18n/language.ts';
+import { placeNames } from './i18n/places.ts';
 import { TRIP_IDEAS } from './trip-ideas.ts';
 import { wrapIndex } from './wrap-index.ts';
 
@@ -8,13 +9,11 @@ const SCROLL_SETTLED_MS = 120;
 const COUNT = TRIP_IDEAS.length;
 
 const wrap = (index: number) => wrapIndex(index, COUNT);
-const captionOf = (index: number) => {
-  const idea = TRIP_IDEAS[index];
-  return idea ? `${idea.landmark} - ${placeOf(idea.source).city}` : '';
-};
 
 /** One landmark per guide: a row of photos that scrolls sideways, so a swipe needs no code */
 export function CityCarousel() {
+  const t = useMessages();
+  const language = useLanguage();
   const listRef = useRef<HTMLDivElement>(null);
   const settledTimer = useRef<number>(undefined);
   const [index, setIndex] = useState(0);
@@ -56,19 +55,21 @@ export function CityCarousel() {
   }
 
   const near = [wrap(index - 1), index, wrap(index + 1)];
+  const places = TRIP_IDEAS.map((idea) => placeNames(idea.source, language));
+  const shown = places[index];
 
   return (
     <section
       className="cities"
-      aria-roledescription="carousel"
-      aria-label="Cities the guides cover"
+      aria-roledescription={t.carousel.role}
+      aria-label={t.carousel.label}
     >
       <div
         ref={listRef}
         className="cities-photos"
         role="group"
         tabIndex={0}
-        aria-label="Photos"
+        aria-label={t.carousel.photos}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         onPointerEnter={() => setPointed(true)}
@@ -78,44 +79,45 @@ export function CityCarousel() {
           <div
             key={idea.source}
             role="group"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} of ${COUNT}`}
+            aria-roledescription={t.carousel.slideRole}
+            aria-label={t.carousel.slide({ position: i + 1, total: COUNT })}
           >
             <img
-              src={idea.tallPhoto}
+              src={idea.largePhoto}
               alt=""
-              width={900}
+              width={1040}
               height={1000}
               loading={near.includes(i) ? 'eager' : 'lazy'}
               decoding="async"
             />
-            <p>{captionOf(i)}</p>
+            <p>{places[i] && t.carousel.caption(places[i])}</p>
           </div>
         ))}
       </div>
 
       <div className="cities-foot">
-        <p className="fineprint">
-          Ask about anywhere else and you’ll be told it isn’t in the guides yet.
-        </p>
         <div className="cities-controls">
-          <button className="quiet" aria-label="Previous city" onClick={() => show(index - 1)}>
+          <button
+            className="quiet"
+            aria-label={t.carousel.previous}
+            onClick={() => show(index - 1)}
+          >
             <Icon path="M12.5 4.5 7 10l5.5 5.5" />
           </button>
           <button
             className="quiet"
-            aria-label={playing ? 'Pause' : 'Play'}
+            aria-label={playing ? t.carousel.pause : t.carousel.play}
             onClick={() => setPlaying(!playing)}
           >
             <Icon path={playing ? 'M7 5v10M13 5v10' : 'M7 4.5v11l8.5-5.5Z'} />
           </button>
-          <button className="quiet" aria-label="Next city" onClick={() => show(index + 1)}>
+          <button className="quiet" aria-label={t.carousel.next} onClick={() => show(index + 1)}>
             <Icon path="M7.5 4.5 13 10l-5.5 5.5" />
           </button>
         </div>
       </div>
       <p className="visually-hidden" aria-live={playing ? 'off' : 'polite'}>
-        {`${captionOf(index)}, ${index + 1} of ${COUNT}`}
+        {shown && t.carousel.current({ ...shown, position: index + 1, total: COUNT })}
       </p>
     </section>
   );

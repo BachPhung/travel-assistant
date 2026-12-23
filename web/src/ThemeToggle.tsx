@@ -1,8 +1,10 @@
+import { useMessages } from './i18n/language.ts';
 import { fadeToTheme, useTheme } from './theme.ts';
 
 export function ThemeToggle() {
+  const t = useMessages();
   const other = useTheme() === 'dark' ? 'light' : 'dark';
-  const label = `Switch to ${other} theme`;
+  const label = other === 'dark' ? t.theme.toDark : t.theme.toLight;
   return (
     <button
       className="quiet theme-toggle"

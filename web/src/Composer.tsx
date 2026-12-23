@@ -1,4 +1,5 @@
 import type { FormEvent, KeyboardEvent } from 'react';
+import { useMessages } from './i18n/language.ts';
 
 const MAX_MESSAGE_LENGTH = 2000; // the server rejects longer messages
 
@@ -13,6 +14,8 @@ type Props = {
 
 /** The question box: Enter sends, Shift+Enter starts a new line */
 export function Composer({ value, busy, loading, onChange, onSubmit, onStop }: Props) {
+  const t = useMessages();
+
   function submit(e: FormEvent) {
     e.preventDefault();
     onSubmit();
@@ -29,16 +32,22 @@ export function Composer({ value, busy, loading, onChange, onSubmit, onStop }: P
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Ask about opening hours, tickets, getting around…"
+          placeholder={t.composer.placeholder}
           rows={2}
           maxLength={MAX_MESSAGE_LENGTH}
           disabled={loading}
-          aria-label="Your question"
+          aria-label={t.composer.label}
         />
         {/* The keys keep these two apart: as one reused button, a click on Stop would become a
             click on Ask and send the text being typed */}
         {busy ? (
-          <button key="stop" type="button" className="round" aria-label="Stop" onClick={onStop}>
+          <button
+            key="stop"
+            type="button"
+            className="round"
+            aria-label={t.composer.stop}
+            onClick={onStop}
+          >
             <StopIcon />
           </button>
         ) : (
@@ -46,7 +55,7 @@ export function Composer({ value, busy, loading, onChange, onSubmit, onStop }: P
             key="ask"
             type="submit"
             className="round"
-            aria-label="Ask"
+            aria-label={t.composer.ask}
             disabled={!value.trim() || loading}
           >
             <SendIcon />
