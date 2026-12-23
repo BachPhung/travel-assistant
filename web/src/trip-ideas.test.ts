@@ -35,7 +35,9 @@ for (const idea of TRIP_IDEAS) {
     const itineraries = guide.split(/^## /m).find((section) => section.startsWith('Itineraries'));
     assert.match(itineraries ?? '', DAYS[idea.days]);
 
-    assert.ok(existsSync(fileURLToPath(idea.photo)), idea.photo);
+    for (const photo of [idea.photo, idea.tallPhoto]) {
+      assert.ok(existsSync(fileURLToPath(photo)), photo);
+    }
 
     const row = credits.split('\n').find((line) => line.includes(`\`images/${idea.original}\``));
     const { author, page, license, licenseUrl } = idea.credit;
