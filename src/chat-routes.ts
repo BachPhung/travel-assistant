@@ -13,6 +13,7 @@ import { LangfuseClient } from '@langfuse/client';
 import { flushTelemetry, m } from './telemetry.js';
 import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
+import { progress, refusal, streamFailure, type ProgressCode } from './display-codes.js';
 import { env } from './env.js';
 import { listThreads, touchThread } from './threads.js';
 import { allowlistFor, apiAnswerText } from './answer-images.js';
@@ -22,11 +23,11 @@ type StreamEvent = 'status' | 'token' | 'reset' | 'images' | 'done' | 'error';
 
 const REQUEST_TIMEOUT_MS = env.CHAT_TIMEOUT_MS; // whole graph: rewrite, retrieve, grade, generate, remember
 
-// Shown while no answer text has arrived yet: what the graph is doing next
-const NEXT_STATUS: Record<string, string> = {
-  rewrite_query: 'Searching the travel guides…',
-  retrieve: 'Picking the relevant passages…',
-  grade: 'Writing the answer…',
+// Reported while no answer text has arrived yet: what the graph does after each of its steps
+const NEXT_STATUS: Record<string, ProgressCode> = {
+  rewrite_query: 'searching_guides',
+  retrieve: 'picking_passages',
+  grade: 'writing_answer',
 };
 
 const langfuse = new LangfuseClient();
@@ -96,16 +97,7 @@ export async function chatRoutes(app: FastifyInstance) {
 
     const quota = await consumeDailyQuestion(userId);
     if (quota !== 'ok') {
-      return res
-        .status(429)
-        .header('Retry-After', secondsUntilUtcMidnight())
-        .send({
-          error: quota,
-          message:
-            quota === 'user_limit'
-              ? "You have reached today's question limit. It resets at 00:00 UTC."
-              : 'The assistant is busy today. Please try again tomorrow.',
-        });
+      return res.status(429).header('Retry-After', secondsUntilUtcMidnight()).send(refusal(quota));
     }
 
     await recordThread(req.log, userId, threadId, message);
@@ -138,9 +130,7 @@ export async function chatRoutes(app: FastifyInstance) {
       if (err instanceof Error && err.name === 'TimeoutError') {
         trace.finish('timeout');
         req.log.warn({ threadId, timeoutMs: REQUEST_TIMEOUT_MS }, 'chat timed out');
-        return res
-          .status(504)
-          .send({ error: 'timeout', message: 'This is taking too long, please try again' });
+        return res.status(504).send(refusal('timeout'));
       }
       trace.finish('error');
       throw err;
@@ -167,16 +157,7 @@ export async function chatRoutes(app: FastifyInstance) {
 
     const quota = await consumeDailyQuestion(userId);
     if (quota !== 'ok') {
-      return res
-        .status(429)
-        .header('Retry-After', secondsUntilUtcMidnight())
-        .send({
-          error: quota,
-          message:
-            quota === 'user_limit'
-              ? "You have reached today's question limit. It resets at 00:00 UTC."
-              : 'The assistant is busy today. Please try again tomorrow.',
-        });
+      return res.status(429).header('Retry-After', secondsUntilUtcMidnight()).send(refusal(quota));
     }
 
     await recordThread(req.log, userId, threadId, message);
@@ -204,7 +185,7 @@ export async function chatRoutes(app: FastifyInstance) {
     const trace = startChatTrace({ userId, threadId, route: '/chat/stream' });
 
     try {
-      send('status', { label: 'Reading your question...' });
+      send('status', progress('reading_question'));
       const stream = await graph.stream(
         {
           messages: [new HumanMessage(message)],
@@ -241,12 +222,10 @@ export async function chatRoutes(app: FastifyInstance) {
             send('images', { images });
           }
           const node = Object.keys(payload)[0];
-          const label =
-            node === 'grade' && Array.isArray(graded) && graded.length === 0
-              ? 'No matching guides yet…'
-              : node && NEXT_STATUS[node];
-          if (label) {
-            send('status', { label });
+          const nothingKept = node === 'grade' && Array.isArray(graded) && graded.length === 0;
+          const next = nothingKept ? 'no_matching_guides' : NEXT_STATUS[node ?? ''];
+          if (next) {
+            send('status', progress(next));
           }
           continue;
         }
@@ -264,7 +243,7 @@ export async function chatRoutes(app: FastifyInstance) {
           if (!toolTurns.has(round)) {
             toolTurns.add(round);
             if (turnHasText) send('reset', {});
-            send('status', { label: 'Checking the weather…' });
+            send('status', progress('checking_weather'));
           }
           continue;
         }
@@ -283,14 +262,14 @@ export async function chatRoutes(app: FastifyInstance) {
       if (err instanceof Error && err.name === 'TimeoutError') {
         trace.finish('timeout');
         req.log.warn({ threadId, timeoutMs: REQUEST_TIMEOUT_MS }, 'chat stream timed out');
-        send('error', { message: 'This is taking too long, please try again' });
+        send('error', streamFailure('timeout'));
       } else if (abort.signal.aborted) {
         trace.finish('aborted');
         req.log.info({ threadId }, 'chat stream aborted by client');
       } else {
         trace.finish('error');
         req.log.error({ err, threadId }, 'chat stream failed');
-        send('error', { message: 'Something went wrong, please try again' });
+        send('error', streamFailure('failed'));
       }
     } finally {
       await flushAll();

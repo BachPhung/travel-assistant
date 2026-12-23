@@ -3,6 +3,8 @@
 // - A text with values is a function of ONE object of named values, and nothing but a template.
 // - When a text changes its meaning, rename its key: the compiler then points at every language.
 // Names of places are content, not interface: see places.ts.
+// Keep this file free of imports: the API's tests read it (src/tests/display-codes.test.ts) to
+// check that every code the API sends has a text here.
 export const en = {
   /** What several pages share */
   app: {
