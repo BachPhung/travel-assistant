@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, loadHistory, sendFeedback, streamChat } from './api.ts';
 import type { ImageRef } from './image-markers.ts';
+import { failed, SENDING, type Failure, type Progress } from './i18n/failure-text.ts';
 
 export type Message = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  status?: string; // what the server is doing, shown until the first token arrives
-  error?: string;
+  status?: Progress; // what the server is doing, shown until the first token arrives
+  error?: Failure;
+  stopped?: boolean; // the user stopped the answer before it was finished
   images?: ImageRef[]; // the pictures this answer may show, from the server's allowlist
   traceId?: string; // needed to send 👍/👎
   feedback?: 0 | 1;
@@ -33,8 +35,8 @@ function saveThreadId(threadId: string): void {
   }
 }
 
-const errorText = (err: unknown) =>
-  err instanceof ApiError ? err.message : 'Something went wrong. Please try again.';
+const failureFrom = (err: unknown): Failure =>
+  err instanceof ApiError ? err.failure : failed('unknown');
 
 /** Chat state for one conversation; calls onSignedOut when the API says the session is gone */
 export function useChat(onSignedOut: () => void) {
@@ -73,7 +75,7 @@ export function useChat(onSignedOut: () => void) {
             id: crypto.randomUUID(),
             role: 'assistant',
             text: '',
-            error: 'Could not load this conversation. Pick it again in the list to retry.',
+            error: failed('historyFailed'),
           },
         ]);
         setShownThread(threadId);
@@ -99,14 +101,14 @@ export function useChat(onSignedOut: () => void) {
     setMessages((all) => [
       ...all,
       { id: crypto.randomUUID(), role: 'user', text },
-      { id: answerId, role: 'assistant', text: '', status: 'Sending…' },
+      { id: answerId, role: 'assistant', text: '', status: SENDING },
     ]);
 
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       for await (const ev of streamChat(threadId, text, controller.signal)) {
-        if (ev.type === 'status') patchLast(() => ({ status: ev.label }));
+        if (ev.type === 'status') patchLast(() => ({ status: { code: ev.code, label: ev.label } }));
         if (ev.type === 'images') patchLast(() => ({ images: ev.images }));
         if (ev.type === 'reset') patchLast(() => ({ text: '' }));
         if (ev.type === 'token') patchLast((m) => ({ text: m.text + ev.text, status: undefined }));
@@ -116,16 +118,18 @@ export function useChat(onSignedOut: () => void) {
             status: undefined,
           }));
         }
-        if (ev.type === 'error') patchLast(() => ({ error: ev.message, status: undefined }));
+        if (ev.type === 'error') {
+          patchLast(() => ({
+            error: { code: ev.code, serverText: ev.message },
+            status: undefined,
+          }));
+        }
       }
     } catch (err) {
       if (controller.signal.aborted) {
-        patchLast((m) => ({
-          status: undefined,
-          text: `${m.text}\n\n_(stopped)_`,
-        }));
+        patchLast(() => ({ status: undefined, stopped: true }));
       } else {
-        patchLast(() => ({ status: undefined, error: errorText(err) }));
+        patchLast(() => ({ status: undefined, error: failureFrom(err) }));
         handleError(err);
       }
     } finally {

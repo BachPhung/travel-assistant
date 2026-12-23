@@ -284,22 +284,44 @@ button:disabled {
   }
 }
 
+/* The email on a line of its own, then language, theme and, at the far end, signing out */
 .sidebar-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px 4px;
   padding: 10px 12px;
   border-top: 1px solid var(--rule);
 }
 
 .account {
-  flex: 1;
+  flex: 0 0 100%;
   overflow: hidden;
-  padding-left: 8px;
+  padding: 2px 8px 4px;
   font-size: 13px;
   color: var(--faded);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sign-out {
+  margin-left: auto;
+}
+
+/* One short button per language; the one being shown is in full ink */
+.language-switch {
+  display: flex;
+}
+
+.language-switch .quiet {
+  padding-inline: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.language-switch [aria-pressed='true'] {
+  color: var(--ink);
 }
 
 /* Narrow screens: the sidebar slides in over the chat */
@@ -413,6 +435,12 @@ button:disabled {
   margin-top: 0.4rem;
   font: 400 14px/1.4 var(--sans);
   color: var(--faded);
+}
+
+/* Where the user cut the answer short */
+.stopped {
+  margin-bottom: 0.8em;
+  font: italic 400 17.5px/1.65 var(--serif);
 }
 
 .status {

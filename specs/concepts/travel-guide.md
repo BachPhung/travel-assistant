@@ -20,5 +20,6 @@ A markdown document describing one city; the guides are the only knowledge the a
 - [Chat View](../features/chat-view.md)
 - [Guide Images](../features/guide-images.md)
 - [Guide Ingest](../features/guide-ingest.md)
+- [Interface Language](../features/interface-language.md)
 - [Landing Page](../features/landing-page.md)
 - [Question Answering](../features/question-answering.md)

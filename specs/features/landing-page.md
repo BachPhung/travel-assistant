@@ -10,11 +10,12 @@ What a signed-out visitor sees: what the assistant covers and the way to sign in
 ## Dependencies
 
 - depends_on → [Sign-In](sign-in.md) — the sign-in button starts it
+- depends_on → [Interface Language](interface-language.md) — texts quoted here are the English ones; each is shown in the interface language
 
 ## Content
 
 - The headline states the number of city guides; the page says questions may be asked in English or Vietnamese.
-- Every destination with a guide is shown in the carousel, and the page says that a place without a guide gets the answer that the guides do not cover it yet.
+- Every destination with a guide is shown in the carousel.
 - "Sign in with Google" starts sign-in; under it the page states the account's daily question limit.
 - A sign-in error, or an expired session, is shown above the button.
 

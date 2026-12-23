@@ -11,12 +11,13 @@ The signed-in page where an account asks questions, watches answers arrive and r
 - depends_on → [Answer Stream](answer-stream.md) — answers are shown as they stream
 - depends_on → [Thread History](thread-history.md) — the thread being shown
 - depends_on → [Answer Feedback](answer-feedback.md) — rating buttons under each answer
+- depends_on → [Interface Language](interface-language.md) — texts quoted here are the English ones; each is shown in the interface language
 
 ## Empty Thread
 - An empty thread shows "Where are you going?" with the question box under it in the middle of the page, and below them trip ideas.
 - A trip idea is a card for one city with a guide: a photo of a landmark there, the length of the trip and the city, and the landmark's name and country. The length is one the city's guide has an itinerary for.
 - 3 trip ideas are shown at first: Da Nang, Hanoi and Ha Giang. "View all" shows one for every guide; "Show less" returns to the 3.
-- Choosing a trip idea asks for that trip at once, as a question like any other.
+- Choosing a trip idea asks for that trip at once, in the interface language, as a question like any other.
 - Every photo shown names its author and license, with links to both.
 - The page says that a place without a guide gets the answer that the guides do not cover it yet.
 

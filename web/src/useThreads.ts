@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ApiError, listThreads, type ThreadSummary } from './api.ts';
+import { failed, type Failure } from './i18n/failure-text.ts';
 
 /** The sidebar's conversation list; calls onSignedOut when the API says the session is gone */
 export function useThreads(onSignedOut: () => void) {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Failure>();
 
   useEffect(() => {
     let current = true;
@@ -17,7 +18,7 @@ export function useThreads(onSignedOut: () => void) {
       .catch((err: unknown) => {
         if (!current) return;
         if (err instanceof ApiError && err.isSignedOut) onSignedOut();
-        else setError('Could not load your conversations.');
+        else setError(failed('threadsFailed'));
       });
     return () => {
       current = false;

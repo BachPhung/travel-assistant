@@ -5,10 +5,13 @@ A person signs in with Google through the user pool's hosted login; the browser 
 ## Concepts
 - constrained_by → [Account](../concepts/account.md) — the token's subject is the account
 
+## Dependencies
+- depends_on → [Interface Language](interface-language.md) — texts quoted here are the English ones; each is shown in the interface language
+
 ## Sign-In Flow
 - Google is the only identity provider; the only scopes requested are `openid` and `email`.
 - The browser uses the authorization code flow with PKCE and holds no client secret.
-- After the redirect back, the code and state are removed from the address bar. An error returned by the login is shown on the landing page.
+- After the redirect back, the code and state are removed from the address bar. A failed login shows "Sign-in failed. Please try again." on the landing page; what the login reported is not shown.
 
 ## Tokens
 - An access token is valid for 1 hour; a refresh token for 30 days.

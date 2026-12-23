@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Composer } from './Composer.tsx';
+import { useMessages } from './i18n/language.ts';
 import { MessageView } from './MessageView.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { TripIdeas } from './TripIdeas.tsx';
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function Chat({ email, onSignOut, onSignedOut }: Props) {
+  const t = useMessages();
   const chat = useChat(onSignedOut);
   const { messages, busy } = chat;
   const threads = useThreads(onSignedOut);
@@ -95,7 +97,7 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
       />
       <button
         className="scrim"
-        aria-label="Close conversations"
+        aria-label={t.chat.closeMenu}
         tabIndex={-1}
         onClick={() => setMenuOpen(false)}
       />
@@ -105,15 +107,15 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
           <button
             ref={menuButtonRef}
             className="quiet"
-            aria-label="Show conversations"
+            aria-label={t.chat.showMenu}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(true)}
           >
             <MenuIcon />
           </button>
-          <span className="wordmark">Travel Assistant</span>
+          <span className="wordmark">{t.app.name}</span>
           <button className="quiet" onClick={newChat} disabled={messages.length === 0}>
-            New chat
+            {t.app.newChat}
           </button>
         </header>
 
@@ -124,14 +126,14 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
             className="thread"
             ref={threadRef}
             role="region"
-            aria-label="Conversation"
+            aria-label={t.chat.conversation}
             tabIndex={-1}
             aria-busy={chat.loadingHistory}
           >
             {empty && (
               <h1 className="greeting">
                 <CompassIcon />
-                Where are you going?
+                {t.chat.greeting}
               </h1>
             )}
             {messages.map((m) => (
