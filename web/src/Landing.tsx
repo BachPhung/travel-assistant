@@ -1,6 +1,7 @@
 import { Coverage } from './Coverage.tsx';
 import { DESTINATIONS } from './destinations.ts';
 import { MessageView } from './MessageView.tsx';
+import { ThemeToggle } from './ThemeToggle.tsx';
 import type { Message } from './useChat.ts';
 import './landing.css';
 
@@ -15,7 +16,6 @@ const EXAMPLE: Message[] = [
       'No, the Louvre is **closed on Tuesdays** [france_paris.md]. It opens 09:00–18:00 the ' +
       'rest of the week, and stays open until 21:00 on Wednesday and Friday. The Orangerie ' +
       'closes on Tuesdays too, so plan another museum for that day.',
-    sources: ['france_paris.md'],
   },
 ];
 
@@ -28,6 +28,7 @@ export function Landing({ error, onSignIn }: Props) {
     <div className="landing">
       <header className="landing-head">
         <span className="wordmark">Travel Assistant</span>
+        <ThemeToggle />
       </header>
 
       <main>
@@ -54,7 +55,7 @@ export function Landing({ error, onSignIn }: Props) {
           <div className="proof-copy">
             <h2 id="proof-title">Every answer shows which guide it came from</h2>
             <p>
-              The city is named where the fact is used, and stamped under the answer. If the
+              The city is named right where the fact is used. If the
               guides don’t cover something, the answer says so instead of guessing.
             </p>
           </div>

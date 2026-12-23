@@ -1,4 +1,5 @@
 import type { ThreadSummary } from './api.ts';
+import { ThemeToggle } from './ThemeToggle.tsx';
 
 type Props = {
   threads: ThreadSummary[];
@@ -75,6 +76,7 @@ export function Sidebar(props: Props) {
         <span className="account" title={email}>
           {email}
         </span>
+        <ThemeToggle />
         <button className="quiet" onClick={onSignOut}>
           Sign out
         </button>
