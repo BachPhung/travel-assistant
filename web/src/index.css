@@ -13,14 +13,9 @@
   --danger: light-dark(#a3332b, #f08b80);
   --accent: light-dark(#b5532f, #93acec); /* links, keyboard focus, the open conversation */
   --mark: light-dark(#d97757, #93acec); /* the compass: too light for text */
-  --ink-blue: light-dark(#2d4f9e, #93acec);
-  --ink-green: light-dark(#2f6b4f, #82c6a3);
-  --ink-violet: light-dark(#6a3d8f, #c4a0e3);
-  --ink-amber: light-dark(#8a5a12, #e3b56c);
 
   --serif: 'Source Serif 4 Variable', Georgia, serif;
   --sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
 
   --measure: 68ch;
   --sidebar: 272px;
@@ -120,6 +115,16 @@ button:disabled {
   color: var(--danger);
 }
 
+/* Read out, not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .loading {
   padding: var(--gutter);
   color: var(--faded);
@@ -165,6 +170,8 @@ button:disabled {
 
 .sidebar {
   display: grid;
+  /* A long email is cut short, it doesn't widen the column */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   min-height: 0;
   height: 100dvh;

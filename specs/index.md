@@ -20,7 +20,7 @@ How to read and change it: [README](README.md). Code that does not match yet: [I
 | [Color Theme](features/color-theme.md) | Light or dark: the device's setting until the visitor chooses, then kept in that browser. |
 | [Guide Images](features/guide-images.md) | Photos in guides, and up to 2 in an answer, shown only by id from the offered set. |
 | [Guide Ingest](features/guide-ingest.md) | One command brings what answers draw on in line with the guide files in the docs store. |
-| [Landing Page](features/landing-page.md) | Coverage, an example answer and Google sign-in for signed-out visitors. |
+| [Landing Page](features/landing-page.md) | A carousel of the covered cities and Google sign-in for signed-out visitors. |
 | [Question Answering](features/question-answering.md) | Rewrite, retrieve, grade, retry once, then answer only from the guides with citations. |
 | [Sign-In](features/sign-in.md) | Google sign-in with PKCE, 1-hour access tokens, and the API's token check. |
 | [Thread History](features/thread-history.md) | The 50 newest threads, grouped by day, reopened and continued. |

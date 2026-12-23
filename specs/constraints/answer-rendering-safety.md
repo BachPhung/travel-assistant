@@ -3,7 +3,7 @@
 Text written by the model, or taken from a guide, never runs as code in the browser or loads anything from outside the site.
 
 ## Applies To
-- Answer text, example answers, alt text and thread titles.
+- Answer text, alt text and thread titles.
 
 ## Rules
 - Answer text renders as markdown without raw HTML; markdown image syntax renders nothing.
