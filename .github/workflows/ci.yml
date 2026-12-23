@@ -39,6 +39,9 @@ jobs:
       - name: Infra typecheck
         working-directory: infra
         run: npm run typecheck
+      - name: Infra tests
+        working-directory: infra
+        run: npm test
 
   eval:
     runs-on: ubuntu-latest

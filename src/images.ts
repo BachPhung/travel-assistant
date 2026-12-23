@@ -83,14 +83,6 @@ export async function forgetGuideImages(source: string) {
   await pool.query('DELETE FROM guide_images WHERE source = $1', [source]);
 }
 
-export async function sourcesReferencing(key: string): Promise<string[]> {
-  const { rows } = await pool.query<{ source: string }>(
-    'SELECT source FROM ingest_log WHERE image_keys @> ARRAY[$1]::text[]',
-    [key],
-  );
-  return rows.map((r) => r.source);
-}
-
 export async function findImages(ids: number[]): Promise<ImageInfo[]> {
   const valid = ids.filter((id) => Number.isSafeInteger(id) && id > 0);
   if (!valid.length) return [];

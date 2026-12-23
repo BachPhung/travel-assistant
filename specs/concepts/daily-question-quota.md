@@ -1,6 +1,6 @@
 # Daily Question Quota
 
-The number of questions that may be asked per UTC day: 20 per account and 500 across all accounts.
+The number of questions that may be asked per UTC day: 20 per account and 100 across all accounts.
 
 ## Counting
 - A day is a UTC calendar day; counts reset at 00:00 UTC.
@@ -15,5 +15,6 @@ The number of questions that may be asked per UTC day: 20 per account and 500 ac
 - Total limit: "The assistant is busy today. Please try again tomorrow."
 
 ## Used By
+- [Chat View](../features/chat-view.md)
 - [Landing Page](../features/landing-page.md)
 - [Question Answering](../features/question-answering.md)

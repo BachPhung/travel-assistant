@@ -76,8 +76,3 @@ export function ingestHash(
   const lines = images.map((i) => `${i.key}:${i.sha256 ?? 'missing'}`).join('\n');
   return sha256(`${text}\0${mediaVersion}\0${lines}`);
 }
-
-export function classifyKey(key: string): 'guide' | 'image' | 'ignore' {
-  if (key.endsWith('.md')) return 'guide';
-  return IMAGE_FILE.test(key) ? 'image' : 'ignore';
-}

@@ -10,7 +10,7 @@ import type { Construct } from 'constructs';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import { WEB_DOMAIN } from './domain';
 
-const DOMAIN_PREFIX = 'travel-assistant-bach';
+const DOMAIN_PREFIX = 'travel-assistant-bachphung';
 // Where Cognito may send the browser back after sign-in and sign-out. Exact match, trailing slash
 // included: the Vite dev server and the CloudFront site.
 const WEB_URLS = ['http://localhost:5173/', `https://${WEB_DOMAIN}/`];
@@ -19,8 +19,8 @@ const googleSecret = (field: string) =>
   SecretValue.secretsManager('travel/app', { jsonField: field });
 
 /**
- * Long-lived sign-in: never destroyed by `infra:down`. A user's `sub` belongs to this pool, and
- * threads and memory in RDS are keyed by it, so recreating the pool would orphan everyone's data.
+ * Sign-in: never destroy it. A user's `sub` belongs to this pool, and
+ * threads and memory in the database are keyed by it, so recreating the pool would orphan everyone's data.
  */
 
 export class AuthStack extends Stack {

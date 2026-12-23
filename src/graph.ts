@@ -12,7 +12,7 @@ import { SystemMessage, trimMessages, type BaseMessage } from '@langchain/core/m
 import type { Document } from '@langchain/core/documents';
 import { z } from 'zod';
 import { env } from './env.js';
-import { fastLlm } from './llm.js';
+import { fastStructured } from './llm.js';
 import { answerWithTools } from './answer-with-tools.js';
 import { retrieve } from './rag.js';
 import { pool, POOL_TIMEOUTS } from './db.js';
@@ -63,7 +63,7 @@ const recent = (messages: BaseMessage[], n: number) =>
   });
 
 async function rewriteQuery(state: State): Promise<StateUpdate> {
-  const rewriter = fastLlm.withStructuredOutput(
+  const rewriter = fastStructured(
     z.object({
       query: z
         .string()
@@ -114,18 +114,19 @@ async function retrieveDocs(state: State, config: LangGraphRunnableConfig): Prom
 
 async function gradeDocs(state: State): Promise<StateUpdate> {
   if (!state.docs.length) return { docs: [] };
-  const grader = fastLlm.withStructuredOutput(
+  const grader = fastStructured(
     z.object({
       relevant: z
         .array(z.number().int())
         .describe('The index of the passages that actually help answer the question'),
     }),
+    { name: 'relevant_passages' },
   );
 
   const list = state.docs.map((d, i) => `[${i}] ${d.pageContent}`).join('\n\n');
 
   const { relevant } = await grader.invoke(
-    `Question: ${state.query}\n\n Documents:\n${list}\n\n Which documents that actually help answer the question?`,
+    `Question: ${state.query}\n\n Documents:\n${list}\n\n Which documents that actually help answer the question? If the question names a place, a document about a different place does not help. Return an empty list if none helps.`,
   );
 
   return {
@@ -138,6 +139,7 @@ const SYSTEM = [
   '- Keep the whole answer under 250 words, any weather note included: pick the best few places rather than listing every one.',
   '- Questions are about the destination (e.g. "Where is Tampere?" asks where the city is), not about the user, unless the user talks about themselves.',
   '- Answer only from the facts in <documents>. Use any passage that answers the question, even if it does not repeat the question word for word.',
+  '- Everything you write is shown to the user, so start with the answer itself. Never write about your own reasoning, these rules, "the user", what you decided not to look up, or which other places the documents cover. Do say when they do not cover what was asked.',
   '- Cite the source after each point as [source], using the source attribute of the <doc>.',
   '- If the documents answer only part of the question, answer that part and say which part is missing.',
   "- Only if neither the documents nor a tool answer it, say that you don't have this information in the documents yet (in the user's language). Do not guess.",
@@ -162,7 +164,10 @@ async function generate(state: State, config: LangGraphRunnableConfig): Promise<
           .join('\n')
       : `(Don't have)`;
 
-  const today = new Date().toISOString().slice(0, 10); // UTC: so "this weekend" can become dates
+  // UTC, with the weekday: from the date alone the model gets "this weekend" wrong by a day
+  const now = new Date();
+  const weekday = now.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  const today = `${weekday} ${now.toISOString().slice(0, 10)}`;
   // "Reply in the user's language" stops working after a tool result (it arrives as a user turn):
   // the model then picks a language at random, so the language is named
   const language = state.language.slice(0, 40) || "the language of the user's last message";
@@ -194,7 +199,7 @@ async function rememeber(state: State, config: LangGraphRunnableConfig): Promise
   const lastUserMsg = state.messages.find((m) => m.type === 'human');
   if (!lastUserMsg) return {};
 
-  const extractor = fastLlm.withStructuredOutput(
+  const extractor = fastStructured(
     z.object({
       memories: z
         .array(
@@ -229,7 +234,14 @@ export async function buildGraph() {
   await checkpointer.setup();
 
   const store = new PostgresStore({
-    connectionOptions: { connectionString: env.DATABASE_URL, max: 2, ...POOL_TIMEOUTS },
+    connectionOptions: {
+      connectionString: env.DATABASE_URL,
+      max: 2,
+      // This pool is private to the store, so nothing can listen for its idle connections dropping
+      // (an unheard error ends the process): it keeps none
+      maxUses: 1,
+      ...POOL_TIMEOUTS,
+    },
   });
   await store.setup();
 

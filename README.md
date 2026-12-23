@@ -3,15 +3,15 @@
 A retrieval-augmented (RAG) travel assistant. Ask about a city ("What's special about saunas in Tampere?") and it answers from a curated set of travel guides, in your language, with sources — and remembers the conversation and facts about you across chats.
 
 - **Agent:** a LangGraph state machine that rewrites the question, searches pgvector, grades the results and retries with broader terms before it answers.
-- **Ingest pipeline:** drop a markdown guide in S3 and it is searchable seconds later (S3 → SQS → worker), idempotent by content hash.
+- **Ingest:** one command brings the database in line with the markdown guides in `data/docs`, skipping unchanged ones by content hash.
 - **Observability:** every answer is a Langfuse trace; latency, tokens and feedback are OpenTelemetry metrics in Prometheus / Grafana.
 - **Sign-in and limits:** Google sign-in through Amazon Cognito; every route except `/health` needs a Cognito access token, and each user gets a daily question quota.
-- **AWS:** a CDK stack (VPC, RDS PostgreSQL, ECS Fargate, ALB) that is destroyed between sessions and restored — data included — from an RDS snapshot, plus long-lived stacks for sign-in, DNS and the web app on S3 + CloudFront at https://bachphung.dev.
+- **Production:** the API in a container on AWS Lambda, the web app on S3 + CloudFront at https://bachphung.dev, PostgreSQL on Neon. Nothing is billed by the hour: about $0.50 a month plus model usage.
 
 ## Architecture
 
 ```
-Client ──► Fastify API ──► LangGraph agent ─────────────► Anthropic (Sonnet, Haiku)
+Client ──► Fastify API ──► LangGraph agent ─────────────► Anthropic (Haiku 5.5)
              │  /chat         rewrite_query → retrieve → grade ─┐   Voyage (embeddings)
              │  /chat/stream       ▲                            │
              │  /feedback          └── nothing relevant, retry ─┘
@@ -20,22 +20,23 @@ Client ──► Fastify API ──► LangGraph agent ────────�
       Langfuse traces          PostgreSQL + pgvector
       OTel metrics ──► Collector ──► Prometheus ──► Grafana
                                       ▲
-Editor ──► S3 (.md) ──► SQS (+DLQ) ──► worker ──► split, embed, upsert
+data/docs/*.md ──► scripts/ingest.ts ─┘  split, embed, upsert
 ```
 
 | Piece | What it does | Code |
 |---|---|---|
-| Agent | 5 nodes: `rewrite_query` (Haiku) → `retrieve` (pgvector top 6, ≥ 0.6 similarity) → `grade` (Haiku) → `generate` (Sonnet) → `remember` (Haiku). Loops back to `rewrite_query` once when grading leaves nothing | `src/graph.ts` |
+| Agent | 5 nodes: `rewrite_query` (Haiku) → `retrieve` (pgvector top 6, ≥ 0.6 similarity) → `grade` (Haiku) → `generate` (Haiku) → `remember` (Haiku). Loops back to `rewrite_query` once when grading leaves nothing | `src/graph.ts` |
 | Memory | Checkpointer = full conversation per `thread_id`; store = long-term facts per `user_id` (e.g. diet), shared across threads | `src/graph.ts` |
 | API | Zod-validated routes, SSE streaming with sentence buffering, cancellation on disconnect, trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
 | Auth | Verifies Cognito access tokens (issuer, RS256, `token_use`, `client_id`); `userId` is the token's `sub`, and threads are keyed per user | `src/auth.ts` |
 | Limits | Daily question quota per user and in total (`usage_daily`, checked and counted in one statement); per-IP rate limit before auth | `src/quota.ts`, `src/rate-limits.ts` |
-| Resilience | Timeouts on every model, embedding and DB call plus a whole-request bound; Haiku fallback for the answer; answers "search unavailable" instead of failing when retrieval errors; one shared DB pool per process | `src/llm.ts`, `src/db.ts`, `src/graph.ts` |
-| Shutdown | On SIGTERM/SIGINT: stop taking requests, finish in-flight ones, close pools, flush telemetry, exit (25s deadline, ECS kills at 30s). The worker cancels its long poll and finishes the batch | `src/shutdown.ts`, `src/server.ts`, `src/worker.ts` |
-| Ingest | SQS long polling, S3 event parsing, SHA-256 dedup in `ingest_log`, delete-after-success, DLQ after 3 failures | `src/worker.ts`, `src/ingest.ts` |
-| Migrations | db-migrate SQL migrations, applied on API/worker startup behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
+| Resilience | Timeouts on every model, embedding and DB call plus a whole-request bound; Haiku 4.5 fallback for every model step; answers "search unavailable" instead of failing when retrieval errors; one shared DB pool per process | `src/llm.ts`, `src/db.ts`, `src/graph.ts` |
+| Shutdown | On SIGTERM/SIGINT: stop taking requests, finish in-flight ones, close pools, flush telemetry, exit (25s deadline). On Lambda, traces and metrics are sent before each response ends instead | `src/shutdown.ts`, `src/server.ts`, `src/telemetry.ts` |
+| Ingest | SHA-256 dedup in `ingest_log`, one run per guide at a time, guides no longer in the folder removed | `scripts/ingest.ts`, `src/ingest.ts` |
+| Lambda | Loads the secrets from SSM Parameter Store, then starts the same server; requests that did not come through CloudFront get 403 | `src/lambda.ts`, `src/lambda-boot.ts`, `src/origin-guard.ts` |
+| Migrations | db-migrate SQL migrations, applied at startup locally and by `infra:deploy` in production, behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
 | Telemetry | Langfuse span processor + OTLP metrics; per-request helper shared by both chat routes | `src/telemetry.ts`, `src/chat-trace.ts` |
-| Infra | CDK stacks (`TravelAuth`, `TravelRagDev`) and the daily up/down script | `infra/`, `scripts/infra.sh` |
+| Infra | CDK stacks (`TravelAuth`, `TravelApi`, `TravelWeb`) and the deploy script | `infra/`, `scripts/infra.sh` |
 
 ## Run locally
 
@@ -46,7 +47,7 @@ cp .env.example .env            # then fill in the values (see Environment varia
 docker compose up -d            # Postgres+pgvector, OTel Collector, Prometheus, Grafana
 npm install
 npm run migrate:up              # creates ingest_log (the app also migrates on startup)
-npx tsx scripts/ingest.ts       # loads data/docs into pgvector (local shortcut, no S3 needed)
+npx tsx scripts/ingest.ts       # loads data/docs into pgvector and the photos into data/media
 npm run dev                     # API on http://localhost:3000
 ```
 
@@ -55,16 +56,16 @@ Try it. Until there is a frontend, get an access token by hand (it is valid for 
 1. Open the sign-in URL and sign in with Google. The browser then lands on `http://localhost:8765/callback?code=…`, which fails to load; that is expected. Copy the `code` value (valid for 5 minutes, single use).
 
    ```
-   https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/authorize?response_type=code&client_id=3ln2vmk2pehnuo8459r6phpq81&redirect_uri=http://localhost:8765/callback&scope=openid+email&identity_provider=Google
+   https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com/oauth2/authorize?response_type=code&client_id=7nttlpdaa77l4igr870b8ue4c4&redirect_uri=http://localhost:8765/callback&scope=openid+email&identity_provider=Google
    ```
 
 2. Exchange it for tokens and call the API:
 
    ```bash
    CODE='<paste>'
-   ACCESS=$(curl -s -X POST https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/token \
+   ACCESS=$(curl -s -X POST https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com/oauth2/token \
      -H 'Content-Type: application/x-www-form-urlencoded' \
-     -d grant_type=authorization_code -d client_id=3ln2vmk2pehnuo8459r6phpq81 \
+     -d grant_type=authorization_code -d client_id=7nttlpdaa77l4igr870b8ue4c4 \
      -d "code=$CODE" -d redirect_uri=http://localhost:8765/callback \
      | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
 
@@ -85,8 +86,6 @@ Use the access token, not the ID token: the API rejects ID tokens.
 | Prometheus | http://localhost:9090 |
 | Postgres | localhost:5430 (`postgres` / `postgres`, database `travel`) |
 
-To test the S3 → SQS → worker path locally, set the AWS variables, run `npm run worker`, and upload with `npm run docs`.
-
 ## API
 
 Every route except `/health` needs `Authorization: Bearer <Cognito access token>`; the user is the token's `sub`, so the body has no user id. Errors: `401` (missing or invalid token), `400` (validation), `429` (rate limit, or the daily quota with `Retry-After` until 00:00 UTC and `error: "user_limit"` or `"global_limit"`).
@@ -103,23 +102,26 @@ Every route except `/health` needs `Authorization: Bearer <Cognito access token>
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | local | Postgres URL. On AWS it is built from `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` |
+| `DATABASE_URL` | yes | Postgres URL. For Neon use the direct address (no `-pooler`) with `sslmode=verify-full`: migrations and ingest hold session locks, which the pooler breaks |
 | `ANTHROPIC_API_KEY` | yes | Claude |
 | `VOYAGE_API_KEY` | yes | Embeddings (`voyage-3.5`) |
 | `AUTH_ISSUER` | yes | Cognito user pool issuer, the `TravelAuth.Issuer` output |
 | `AUTH_CLIENT_ID` | yes | Cognito app client id, the `TravelAuth.ClientId` output |
 | `DAILY_QUESTIONS_PER_USER` | no | Questions per user per UTC day, default `20` |
-| `DAILY_QUESTIONS_TOTAL` | no | Questions across all users per UTC day, default `500` |
-| `ANTHROPIC_MODEL` | no | Model for the answer (`generate`), default Sonnet. If it fails after a retry, Haiku answers instead |
-| `ANTHROPIC_FAST_MODEL` | no | Model for the internal steps (rewrite, grade, remember), default Haiku |
+| `DAILY_QUESTIONS_TOTAL` | no | Questions across all users per UTC day, default `100` |
+| `ANTHROPIC_MODEL` | no | Model for the answer (`generate`), default `claude-haiku-5-5`. If it fails after a retry, Haiku 4.5 answers instead. Must support adaptive thinking |
+| `ANTHROPIC_FAST_MODEL` | no | Model for the internal steps (rewrite, grade, remember), default `claude-haiku-5-5`. Same backup. Must be a model that can turn thinking off |
 | `CHAT_TIMEOUT_MS` | no | Upper bound for one chat request (the whole graph), default `90000`. Over it: `504` on `/chat`, `event: error` on `/chat/stream` |
 | `PG_POOL_MAX` | no | Connections in the shared Postgres pool per process, default `8` (the LangGraph store adds 2) |
 | `PORT` | no | API port, default `3000` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | for tracing | Langfuse Cloud project. No quotes around values: `docker --env-file` keeps them literally |
 | `OTEL_COLLECTOR_URL` | no | OTLP endpoint, default `http://localhost:4318` |
 | `SERVICE_NAME` | no | `service.name` resource attribute |
-| `AWS_PROFILE`, `AWS_REGION` | worker | AWS credentials for the local worker |
-| `INGEST_QUEUE_URL` | worker | SQS queue the worker polls |
+| `MEDIA_BUCKET` | production ingest | Bucket for resized answer images, set by `npm run ingest:prod`. Unset: `data/media` |
+| `ORIGIN_SECRET` | on Lambda | Requests without it in `x-origin-secret` get 403. Unset: no check |
+| `TRUSTED_PROXY_HOPS` | no | Proxies in front of the API, to find the client's IP, default `2`; `0` on Lambda, where CloudFront sends it in `x-viewer-ip` |
+| `RUN_MIGRATIONS_ON_START` | no | Default `true`; `false` on Lambda |
+| `PG_POOL_MAX_USES` | no | Queries before a pooled connection is replaced. Unset: no limit |
 
 ## Adding travel guides
 
@@ -128,50 +130,53 @@ Guides live in `data/docs/` as `country_city.md` (e.g. `finland_tampere.md`). Th
 Photos go in `data/docs/images/<city>/` (lowercase `.jpg`/`.png`/`.webp`, metadata stripped) and are referenced from the guide as `![alt](images/<city>/<file>.jpg)` on their own line, at most 30 per guide. Credits and licenses are in `data/sources/image-credits.md`; research notes for a guide (e.g. `data/sources/vietnam_long-xuyen.md`) also live in `data/sources/`, which is never ingested.
 
 - Local: `npx tsx scripts/ingest.ts`
-- S3 (local worker or AWS): `npm run docs` → *Upload files* or *Sync*. Re-uploading an unchanged file is skipped by its hash.
+- Production: `npm run ingest:prod`
+
+Both skip unchanged guides and remove the ones no longer in the folder.
 
 ## Deploy to AWS
 
-The CDK app in `infra/` has five stacks, all in `eu-north-1` except `TravelWebCert`:
+The CDK app in `infra/` has three stacks, all in `eu-north-1`:
 
-**`TravelAuth`** (deployed once, never destroyed): a Cognito user pool (Lite plan, Google as the only identity provider), its hosted sign-in domain and a public app client (authorization code + PKCE). Users' `sub` belongs to this pool, and threads and memory in RDS are keyed by it, so recreating the pool would orphan everyone's data; it is retained even if the stack is deleted.
+- **`TravelAuth`** (never destroy it): a Cognito user pool (Lite plan, Google as the only identity provider), its hosted sign-in domain and a public app client (authorization code + PKCE). Users' `sub` belongs to this pool, and threads and memory are keyed by it, so recreating the pool would orphan everyone's data; it is retained even if the stack is deleted.
+- **`TravelApi`**: the API image on Lambda (ARM64, 1 GB, 120 s) with a streaming function URL. The [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter) in the image forwards invocations to the unchanged Fastify server.
+- **`TravelWeb`**: a private S3 bucket with the built `web/`, behind CloudFront. A CloudFront Function sends app routes to `index.html`; `/api/*` goes uncached to the function URL with the secret header; `/media/*` serves answer images from a second private bucket, cached for a year. Security headers and a CSP are set at CloudFront. It also holds the GitHub OIDC provider and the role CI publishes the site with (see [Web app publishing](#web-app-publishing)).
 
-**`TravelDns`** (deployed once, never destroyed): the Route 53 zone for `bachphung.dev`, registered at Namecheap with these name servers. A new zone would get new name servers.
+Outside AWS: Neon (PostgreSQL + pgvector), Langfuse Cloud, Grafana Cloud, and Namecheap for DNS.
 
-**`TravelWebCert`** (`us-east-1`, long-lived): only the site's certificate, because CloudFront takes certificates from `us-east-1` alone.
+![AWS architecture: browser, CloudFront, Lambda, Neon and the services they use](docs/architecture/aws-architecture.drawio.png)
 
-**`TravelWeb`** (long-lived): a private S3 bucket with the built `web/`, behind CloudFront on `bachphung.dev`. A CloudFront Function sends app routes to `index.html`; `/api/*` goes uncached to the ALB, so the browser talks to one origin. `/media/*` serves answer images from a second private bucket, cached for a year; the ingest worker writes them, and they live here so they outlive `infra:down` (the restored database remembers they are encoded). Security headers and a CSP are set at CloudFront. While `TravelRagDev` is down the site still loads and `/api` answers 502. It also holds the GitHub OIDC provider and the role CI publishes the site with (see [Web app publishing](#web-app-publishing)).
-
-**`TravelRagDev`** (created and destroyed by `infra:up` / `infra:down`):
-
-- VPC across 2 AZs; NAT through a `t4g.micro` [fck-nat](https://github.com/AndrewGuenther/fck-nat) instance instead of a NAT Gateway (dev cost)
-- RDS PostgreSQL 17.9 (`db.t4g.micro`) in private subnets
-- API on ECS Fargate behind an ALB; worker on Fargate scaled by queue depth (0 when idle). The ALB listens on HTTPS as `origin.bachphung.dev` (certificate re-issued by ACM on each `infra:up`) and its security group only admits CloudFront's origin-facing addresses
-- S3 docs bucket → SQS (+ DLQ) for guides (`.md`) and their images; ADOT sidecar → Amazon Managed Prometheus
-- The worker resizes guide images into `TravelWeb`'s media bucket (`MEDIA_BUCKET`)
-- App secrets from Secrets Manager (`travel/app`), DB password generated by RDS
-- `AUTH_ISSUER` and `AUTH_CLIENT_ID` imported from `TravelAuth`
-
-![AWS architecture](docs/architecture/aws-architecture.drawio.png)
-
-Flows, service list and design decisions: [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md). The diagram source is [`aws-architecture.drawio`](docs/architecture/aws-architecture.drawio); the PNG embeds it too, so either opens for editing in draw.io.
+The flows, services and design decisions are in [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md).
 
 ### A chat request, end to end
 
-![Chat request sequence: browser, CloudFront, ALB, API, PostgreSQL, Voyage, Anthropic, Open-Meteo](docs/architecture/web-request.svg)
+![Chat request sequence: browser, CloudFront, API, PostgreSQL, Voyage, Anthropic, Open-Meteo](docs/architecture/web-request.svg)
 
-What happens to one question on `POST /api/chat/stream`: rate limit and Cognito token check, daily quota, the LangGraph search-and-grade loop, the streamed answer (with weather tools when needed) and the memories saved afterwards. The interactive version, with links from each participant to its source lines, is [`web-request.html`](docs/architecture/web-request.html) (open it locally); its source is [`web-request.archify.json`](docs/architecture/web-request.archify.json), rendered with [Archify](https://github.com/tt-a1i/archify).
+This diagram still names the previous hosts (ALB, Fargate, RDS): read them as the function URL, Lambda and Neon. What happens to one question on `POST /api/chat/stream`: rate limit and Cognito token check, daily quota, the LangGraph search-and-grade loop, the streamed answer (with weather tools when needed) and the memories saved afterwards. The interactive version, with links from each participant to its source lines, is [`web-request.html`](docs/architecture/web-request.html) (open it locally); its source is [`web-request.archify.json`](docs/architecture/web-request.archify.json), rendered with [Archify](https://github.com/tt-a1i/archify).
 
-One-time setup:
+### First deployment
 
-1. `aws login --profile travel-dev`, then `cd infra && npx cdk bootstrap`.
-2. In Google Cloud (Google Auth Platform), create a **Web application** OAuth client with redirect URI `https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com/oauth2/idpresponse`, scopes `openid` and `email`.
-3. Create the `travel/app` secret with `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
-4. Deploy sign-in once: `cd infra && AWS_PROFILE=travel-dev npx cdk deploy TravelAuth`.
-5. DNS: `npm run infra:dns` prints four name servers. At Namecheap, set them under *Domain List → bachphung.dev → Nameservers → Custom DNS*, then wait until `dig +short NS bachphung.dev` lists them. The other commands refuse to run before that, because certificate validation would hang.
-6. The certificate stack needs CDK in `us-east-1` too: `cd infra && npx cdk bootstrap aws://<account>/us-east-1`.
-7. Publish the web app: `npm run web:deploy` (deploys `TravelAuth`, `TravelWebCert` and `TravelWeb`, builds `web/`, uploads it and invalidates `index.html`). The first run also creates the role CI publishes with. It asks to confirm the IAM changes, so run it in a terminal.
-8. Let CI publish: set the repo variable to the role's ARN.
+1. `aws login --profile travel-dev`, then `export AWS_PROFILE=travel-dev AWS_REGION=eu-north-1` in the terminal used for all the steps below, and `(cd infra && npx cdk bootstrap -c noDomain=true)`. Until step 8 sets the certificate, every `cdk` command needs `-c noDomain=true`.
+2. In Google Cloud (Google Auth Platform), create a **Web application** OAuth client with redirect URI `https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com/oauth2/idpresponse`, scopes `openid` and `email`.
+3. Create the Secrets Manager secret `travel/app` with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then deploy sign-in: `(cd infra && npx cdk deploy TravelAuth -c noDomain=true)`.
+4. Request the site's certificate in `us-east-1` (`aws acm request-certificate --domain-name bachphung.dev --validation-method DNS --region us-east-1`) and add its validation CNAME at Namecheap. Keep that record: renewal needs it.
+5. Enter the API's secrets in SSM Parameter Store as `SecureString`: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `OTEL_COLLECTOR_URL` and `OTEL_EXPORTER_OTLP_HEADERS` under `/travel/api/`. `DATABASE_URL` is Neon's direct address with `sslmode=verify-full`. This keeps a value out of the shell history (zsh):
+
+   ```bash
+   read -rs "V?Value: "; aws ssm put-parameter --name /travel/api/DATABASE_URL --type SecureString --value "$V"; unset V
+   ```
+
+6. Create the secret CloudFront and the API share, as a plain `String`: `aws ssm put-parameter --name /travel/origin-secret --type String --value "$(openssl rand -hex 32)"`.
+7. Deploy without the domain, then load the guides and the site:
+
+   ```bash
+   npm run infra:deploy -- -c noDomain=true
+   npm run ingest:prod
+   npm run web:deploy
+   ```
+
+8. Once the certificate is issued, put its ARN in `infra/cdk.json` as the context value `siteCertificateArn`, run `npm run infra:deploy`, and add an ALIAS record for `@` at Namecheap pointing at the `DistributionDomain` output.
+9. Let CI publish: set the repo variable to the role's ARN.
 
    ```bash
    gh variable set AWS_WEB_PUBLISHER_ROLE --body "$(aws cloudformation describe-stacks \
@@ -188,33 +193,27 @@ The **Web** workflow (`.github/workflows/web.yml`) runs only when something unde
 
 CI signs in to AWS through GitHub OIDC, so no AWS keys are stored in GitHub. The `TravelWeb` publisher role only trusts runs on `main` of this repository, and can only write to the site bucket, invalidate its distribution and read the `TravelWeb` outputs. The repo uses GitHub's immutable OIDC subject (`repo:BachPhung@86548241/travel-assistant@1406782164:…`), so the role matches on owner and repo ids rather than names; if that setting changes, update `GITHUB_SUB_PREFIX` in `infra/lib/web-stack.ts`.
 
-CI publishes files only. Changes to the `TravelWeb` stack itself (CSP, cache behaviours, the role) still go out with `npm run web:deploy`.
+CI publishes files only. Changes to the `TravelWeb` stack itself (CSP, cache behaviours, the role) still go out with `npm run infra:deploy`.
 
-### Daily cycle
+### Operating it
 
-Hourly-billed resources (NAT, ALB, RDS, Fargate) only exist while you work:
-
-| Command | What it does |
-|---|---|
-| `npm run infra:up` | Deploys the stack, restoring RDS from the snapshot in `infra/.db-snapshot` (or creating an empty DB), then syncs `data/docs` to the new bucket. ~15 min |
-| `npm run infra:deploy` | Ships a code change to the running stack. Refuses if `cdk diff` shows the database would be replaced, and fails closed if the diff itself fails |
-| `npm run infra:down` | `cdk destroy`; RDS leaves a final snapshot, which is recorded, tagged, and older ones pruned (keeps 2) |
-| `npm run infra:status` | Stack state and kept snapshots |
-
-Use `npm run infra:deploy` rather than `npx cdk deploy` on a running stack: a missing or different `.db-snapshot` would make CloudFormation replace the database with an empty one, and only the script checks for that.
+- **Ship a change:** `npm run infra:deploy`. Migrations run before the new code goes out, so they must also work with the old code.
+- **Switch the API off** (the pages stay up): `aws lambda put-function-concurrency --function-name <TravelApi.FunctionName> --reserved-concurrent-executions 0`.
+- **Rotate the CloudFront secret:** put a new version of `/travel/origin-secret`, change the version number in `infra/lib/domain.ts`, deploy. `/api` answers 403 between the two stack updates.
+- **If the media bucket is lost:** `TRUNCATE guide_images, images, ingest_log`, then `npm run ingest:prod`. The database otherwise believes the images are still there.
 
 ## Project layout
 
 ```
-src/            API, agent, worker, ingest, telemetry
+src/            API, agent, ingest, telemetry
 migrations/     db-migrate SQL migrations
 data/docs/      travel guides (the knowledge base)
-infra/          CDK app (bin/app.ts, lib/travel-stack.ts)
-scripts/        infra.sh (AWS cycle), publish-web.sh (web upload), s3-docs.sh (S3 TUI), ingest.ts (local ingest)
+infra/          CDK app (lib/stacks.ts wires the stacks) and its tests
+scripts/        infra.sh (deploy, production ingest), publish-web.sh (web upload), ingest.ts, migrate.ts
 observability/  OTel Collector, Prometheus and Grafana provisioning
 docs/           architecture diagram (draw.io + PNG) and its guide
 specs/          behavior specs: what the app must do (start at specs/index.md)
-Dockerfile      multi-stage production image (one image for API and worker)
+Dockerfile      multi-stage production image for Lambda
 ```
 
 ## Scripts
@@ -222,19 +221,18 @@ Dockerfile      multi-stage production image (one image for API and worker)
 | Script | Purpose |
 |---|---|
 | `npm run dev` / `npm start` | API with / without watch |
-| `npm run worker` / `worker:dev` | Ingest worker |
 | `npm run build` | Compile to `dist/` for the production image |
 | `npm run typecheck` / `lint` / `format` | Quality checks |
 | `scripts/test-resilience.sh` | Starts throwaway servers to check timeout (504), model fallback, search outage, DB connections per process and graceful shutdown. Needs local Postgres and an access token (`ACCESS=…`); asks ~5 real questions |
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
-| `npm run docs` | S3 document TUI (login, upload, sync, list, delete) |
-| `npm run infra:up` / `infra:deploy` / `infra:down` / `infra:status` | AWS cycle |
-| `npm run infra:dns` / `web:deploy` | Route 53 zone (once) / deploy `TravelWeb` and publish the web app (CI publishes on its own after a `web/` change) |
+| `npm run infra:deploy` | Migrates the production database, deploys `TravelApi` and `TravelWeb`, removes unused images |
+| `npm run ingest:prod` | Brings the production database in line with `data/docs` |
+| `npm run web:deploy` | Builds and publishes the web app (CI does it on its own after a `web/` change) |
 
 ## Known limitations
 
 - Sign-in is Google only.
-- Any CloudFront distribution, not only ours, may connect to the ALB (the prefix list covers all of CloudFront). The Cognito token is what protects the API; only `/health` answers without one.
+- Anyone can connect to the Lambda function URL; without CloudFront's secret header they get 403. Stopping an answer does not stop its model calls on Lambda. More in [implementation gaps](specs/implementation-gaps.md).
 - No tool yet to export or delete one user's data (threads, memory, Langfuse traces); requests are handled by hand.
 - An upstream Voyage 429 makes retrieval fail, so the answer says search is unavailable; a 429 from both Claude models surfaces as a 500.
 - If the answer model fails mid-stream, the fallback's answer follows the partial one on `/chat/stream`.

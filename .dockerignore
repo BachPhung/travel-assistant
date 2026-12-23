@@ -6,3 +6,10 @@ infra
 data
 observability
 web
+docs
+specs
+scripts
+.github
+.claude
+README.md
+AGENTS.md

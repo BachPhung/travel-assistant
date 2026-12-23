@@ -5,7 +5,7 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { z } from 'zod';
 import { sha256 } from './image-refs.ts';
 
-// One image at a time, no cache: the worker has 1 GB and ingest is not latency-sensitive
+// One image at a time, no cache: ingest is not latency-sensitive
 sharp.concurrency(1);
 sharp.cache(false);
 
@@ -90,7 +90,7 @@ export function mediaStoreFromEnv(): MediaStore {
     .object({ MEDIA_BUCKET: z.string().min(1).optional(), NODE_ENV: z.string().optional() })
     .parse(process.env);
   if (MEDIA_BUCKET) return s3MediaStore(MEDIA_BUCKET);
-  // On ECS a file on the container disk would vanish: fail at startup instead
+  // Production images left on this disk would be recorded as uploaded: fail instead
   if (NODE_ENV === 'production') throw new Error('MEDIA_BUCKET is required in production');
   return localMediaStore('data');
 }

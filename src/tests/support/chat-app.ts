@@ -52,6 +52,7 @@ export const fakes = {
   allowlistFor: mock.fn((_docs: Document[]): Promise<unknown[]> => Promise.resolve([])),
   scoreCreate: mock.fn((_score: Record<string, unknown>) => undefined),
   langfuseFlush: mock.fn(() => Promise.resolve()),
+  flushTelemetry: mock.fn((alsoFlush: () => Promise<unknown>): Promise<unknown> => alsoFlush()),
   metrics: {
     requestDuration: instrument(),
     timeToFirstToken: instrument(),
@@ -59,7 +60,6 @@ export const fakes = {
     topSimilarity: instrument(),
     llmTokens: instrument(),
     feedback: instrument(),
-    ingested: instrument(),
   },
 };
 
@@ -95,7 +95,11 @@ mock.module('../../answer-with-tools.ts', {
 });
 mock.module('../../env.ts', { namedExports: { env: { CHAT_TIMEOUT_MS } } });
 mock.module('../../telemetry.ts', {
-  namedExports: { m: fakes.metrics, shutdownTelemetry: () => Promise.resolve() },
+  namedExports: {
+    m: fakes.metrics,
+    flushTelemetry: fakes.flushTelemetry,
+    shutdownTelemetry: () => Promise.resolve(),
+  },
 });
 mock.module('@langfuse/client', { namedExports: { LangfuseClient: FakeLangfuseClient } });
 mock.module('@langfuse/langchain', { namedExports: { CallbackHandler: FakeCallbackHandler } });
@@ -112,6 +116,7 @@ const allFakeFns = [
   fakes.allowlistFor,
   fakes.scoreCreate,
   fakes.langfuseFlush,
+  fakes.flushTelemetry,
   ...Object.values(fakes.metrics).flatMap((i) => [i.record, i.add]),
 ];
 

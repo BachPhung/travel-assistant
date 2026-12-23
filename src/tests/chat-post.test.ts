@@ -219,6 +219,35 @@ await test('a rating other than 0 or 1, a longer comment or no trace id is refus
   assert.equal(fakes.metrics.feedback.add.mock.callCount(), 0);
 });
 
+await test('traces and queued ratings are sent before a response ends, timeouts included', async () => {
+  let flushed = false;
+  fakes.flushTelemetry.mock.mockImplementation(async (alsoFlush) => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await alsoFlush();
+    flushed = true;
+  });
+
+  answering('Fine.');
+  await ask({ threadId: 't1', message: 'Hi' });
+  assert.equal(flushed, true);
+
+  flushed = false;
+  fakes.graph.invoke.mock.mockImplementation(() => Promise.reject(timeoutError()));
+  assert.equal((await ask({ threadId: 't1', message: 'Hi' })).statusCode, 504);
+  assert.equal(flushed, true);
+
+  flushed = false;
+  fakes.langfuseFlush.mock.resetCalls();
+  const rated = await app.inject({
+    method: 'POST',
+    url: '/feedback',
+    payload: { traceId: TRACE_ID, value: 1 },
+  });
+  assert.equal(rated.statusCode, 204);
+  assert.equal(flushed, true);
+  assert.equal(fakes.langfuseFlush.mock.callCount(), 1);
+});
+
 await test('closing the app closes the graph and sends the queued ratings', async () => {
   const other = await buildApp();
   await other.close();

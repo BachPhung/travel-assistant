@@ -1,6 +1,8 @@
-// Registered at Namecheap; its name servers point at the Route 53 zone in the TravelDns stack
-export const ROOT_DOMAIN = 'bachphung.dev';
-// The web app: CloudFront serves the bundle and forwards /api/* to the ALB
-export const WEB_DOMAIN = ROOT_DOMAIN;
-// The ALB's own name, only for CloudFront to reach it over HTTPS (its security group admits no one else)
-export const ORIGIN_DOMAIN = `origin.${ROOT_DOMAIN}`;
+// Registered at Namecheap, which also hosts its DNS (an ALIAS record points it at CloudFront)
+export const WEB_DOMAIN = 'bachphung.dev';
+
+// CloudFront adds this header to what it forwards to the API, and the API refuses requests without
+// it (src/origin-guard.ts). Both sides read this one reference, so they cannot drift apart. The
+// version is pinned: to rotate, put a new parameter version, change the number, deploy both stacks.
+export const ORIGIN_SECRET_HEADER = 'x-origin-secret';
+export const ORIGIN_SECRET = '{{resolve:ssm:/travel/origin-secret:1}}';

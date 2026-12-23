@@ -1,21 +1,34 @@
 import 'dotenv/config';
 import { ChatAnthropic } from '@langchain/anthropic';
+import type { BaseLanguageModelInput } from '@langchain/core/language_models/base';
+import type { Runnable } from '@langchain/core/runnables';
+import type { z } from 'zod';
 import { weatherTools } from './tools/weather.js';
 
-const ANSWER_MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5';
-const FAST_MODEL = process.env.ANTHROPIC_FAST_MODEL ?? 'claude-haiku-4-5';
+const ANSWER_MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5';
+const FAST_MODEL = process.env.ANTHROPIC_FAST_MODEL ?? 'claude-haiku-5-5';
+// Not the primary's model: an outage or a bad setting there must not take the backup down too
 const BACKUP_MODEL = 'claude-haiku-4-5';
 
-// The SDK timeout covers the wait for response headers, not a long streamed body. Budget: primary
-// 2 attempts × 20s, then backup 2 × 20s = 80s, inside CHAT_TIMEOUT_MS (90s), so a hung primary
-// still leaves time for the backup to answer.
+// The internal steps: withStructuredOutput forces a tool call, which thinking does not allow, and
+// Haiku 5.5 thinks unless told not to. Do not set a model that cannot turn thinking off (Opus 5.6,
+// Sonnet 5.6) as the fast model: it rejects every call.
+const NO_THINKING = { type: 'disabled' } as const;
+
+// The SDK timeout covers the wait for response headers, not a long streamed body. One answer call:
+// primary 2 attempts × 20s, then backup 2 × 20s = 80s, inside CHAT_TIMEOUT_MS (90s). A model that
+// hangs in every step can still run the request out of time; one that fails fast does not.
 const MODEL_TIMEOUT = { timeout: 20_000 };
 
-// The prompt keeps answers under 250 words; Vietnamese takes ~3.3 tokens a word, so 2000 leaves room
-const ANSWER_MAX_TOKENS = 2000;
+// The prompt keeps answers under 250 words (Vietnamese takes ~3.3 tokens a word); the rest is room
+// for thinking, which counts towards the limit
+const ANSWER_MAX_TOKENS = 4000;
 
 const primary = new ChatAnthropic({
   model: ANSWER_MODEL,
+  // Without it Haiku 5.5 writes its reasoning into the answer ("no date given, so no weather")
+  thinking: { type: 'adaptive' },
+  outputConfig: { effort: 'low' },
   maxTokens: ANSWER_MAX_TOKENS,
   maxRetries: 1,
   clientOptions: MODEL_TIMEOUT,
@@ -49,10 +62,26 @@ export const answerLlmWithTools = primary
 export const answerModel = primary;
 
 // Only used for structured output inside the graph; never streamed to the user
-export const fastLlm = new NonStreamingChatAnthropic({
-  model: FAST_MODEL,
-  temperature: 0,
+const FAST_OPTIONS = {
   maxTokens: 512, // short structured outputs (query, grades, facts)
   maxRetries: 1,
-  clientOptions: MODEL_TIMEOUT, // up to 40s per step, so one slow step cannot use the whole request
+  clientOptions: { timeout: 8_000 }, // they normally take 1-2s; a hung model costs 16s, then the backup runs
+};
+const fastPrimary = new NonStreamingChatAnthropic({
+  model: FAST_MODEL,
+  thinking: NO_THINKING,
+  ...FAST_OPTIONS,
 });
+const fastBackup = new NonStreamingChatAnthropic({ model: BACKUP_MODEL, ...FAST_OPTIONS });
+
+/**
+ * A fast-model call that returns data matching `schema`. Backed up like the answer: the first graph
+ * step runs on it, so without a backup a failing fast model would end every request there.
+ */
+export const fastStructured = <T extends Record<string, unknown>>(
+  schema: z.ZodType<T>,
+  config: { name: string },
+): Runnable<BaseLanguageModelInput, T> =>
+  fastPrimary
+    .withStructuredOutput<T>(schema, config)
+    .withFallbacks([fastBackup.withStructuredOutput<T>(schema, config)]);

@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { beforeEach, mock, test } from 'node:test';
 import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,4 +141,11 @@ await test('a failed unlock still closes the connection and does not fail a succ
   failing = { unlock: new Error('connection reset') };
   await runMigrations();
   assert.deepEqual(steps, ['connect', lock, 'up', unlock, 'end']);
+});
+
+await test('a malformed address is refused without repeating it, password included', () => {
+  assert.throws(
+    () => connectionOptionsFrom("psql 'postgresql://app:hunter2@db/travel'"),
+    (err: unknown) => err instanceof Error && !/hunter2/.test(inspect(err)),
+  );
 });

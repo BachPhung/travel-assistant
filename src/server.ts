@@ -5,17 +5,18 @@ import { chatRoutes } from './chat-routes.ts';
 import { errorHandler } from './error-handler.ts';
 import { runMigrations } from './migrate.ts';
 import { authPlugin } from './auth.ts';
+import { requestLogSerializer } from './client-ip.ts';
+import { originGuard } from './origin-guard.ts';
 import { limitsPlugin } from './rate-limits.ts';
 import { onShutdown } from './shutdown.ts';
 import { closeVectorStore } from './vector-store.ts';
 import { shutdownTelemetry } from './telemetry.ts';
 
 const app = Fastify({
-  logger: true,
-  // Trust the two proxies in front of us, ALB then CloudFront: req.ip is the client address
-  // CloudFront appended to X-Forwarded-For, not values the client sent itself. The ALB only
-  // accepts connections from CloudFront, so no one can skip a hop.
-  trustProxy: (_address, hop) => hop < 2,
+  logger: { serializers: { req: requestLogSerializer(env.ORIGIN_SECRET) } },
+  // Trust only the proxies in front of us, so req.ip is not a value the client sent itself.
+  // None on Lambda: see clientIp.
+  trustProxy: (_address, hop) => hop < env.TRUSTED_PROXY_HOPS,
 });
 
 app.setErrorHandler(errorHandler);
@@ -37,9 +38,10 @@ onShutdown(async () => {
 }, app.log);
 
 // Schema first: a failed migration throws here and the process exits before serving traffic
-await runMigrations();
+if (env.RUN_MIGRATIONS_ON_START) await runMigrations();
+originGuard(app, env.ORIGIN_SECRET);
 authPlugin(app);
-await limitsPlugin(app);
+await limitsPlugin(app, env.ORIGIN_SECRET);
 await app.register(chatRoutes, { prefix: '/api' });
 
 await app

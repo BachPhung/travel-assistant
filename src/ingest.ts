@@ -1,7 +1,7 @@
 import { Document } from '@langchain/core/documents';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { pool } from './db.ts';
-import { embeddings, getVectorStore } from './vector-store.ts';
+import { CHUNKS_TABLE, embeddings, getVectorStore } from './vector-store.ts';
 import { ImageRejected, MEDIA_VERSION, processImage, type MediaStore } from './media.ts';
 import {
   extractImageRefs,
@@ -14,7 +14,7 @@ import { commitGuide, findBySha, forgetGuideImages, saveImage, type GuideImage }
 
 const LOCK_NS = 7340219; // advisory lock namespace for ingest
 
-/** Two messages for the same guide (two workers, or a guide and its image) run one after the other */
+/** Two runs for the same guide (the command started twice) go one after the other */
 async function withSourceLock<T>(source: string, fn: () => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
@@ -51,8 +51,8 @@ const splitter = new RecursiveCharacterTextSplitter({ chunkSize: 800, chunkOverl
 
 export async function ingestDocument(input: IngestInput): Promise<IngestResult> {
   const result = await withSourceLock(input.source, () => ingestLocked(input));
-  // An image uploaded while we held the lock found no guide waiting for it (image_keys is
-  // written last). Look once more: if it is there now the hash differs, otherwise it's a no-op.
+  // An image may have been added while the run was going. Look once more: if it is there now the
+  // hash differs, otherwise it's a no-op.
   if (result.missing.length === 0) return result;
   return withSourceLock(input.source, () => ingestLocked(input));
 }
@@ -90,6 +90,9 @@ async function ingestLocked({
 
   // 5. Swap chunks, then guide_images + ingest_log LAST (the commit marker)
   const store = await getVectorStore();
+  // The record goes first: if the run stops between here and the commit, the next one must not take
+  // the guide for unchanged
+  await forgetIngest(source);
   await store.delete({ filter: { source } });
   if (chunks.length) await store.addVectors(vectors, chunks);
   await commitGuide(source, guideImages(refs, idByKey), {
@@ -131,7 +134,7 @@ async function ensureImages(files: ImageFile[], media: MediaStore, source: strin
     try {
       idByKey.set(file.key, await ensureImage(file.sha256, file.bytes, media));
     } catch (err) {
-      if (!(err instanceof ImageRejected)) throw err; // S3 or DB failure: let SQS retry
+      if (!(err instanceof ImageRejected)) throw err; // S3 or DB failure: the command stops, run it again
       console.warn(
         JSON.stringify({ source, image: file.key, status: 'rejected', reason: err.message }),
       );
@@ -175,11 +178,31 @@ function guideImages(refs: ImageRefInMd[], idByKey: Map<string, number>): GuideI
   return [...byId.values()];
 }
 
+const forgetIngest = (source: string) =>
+  pool.query('DELETE FROM public.ingest_log WHERE source = $1', [source]);
+
 export async function removeDocument(source: string) {
   await withSourceLock(source, async () => {
     const store = await getVectorStore();
     await store.delete({ filter: { source } });
     await forgetGuideImages(source);
-    await pool.query(`DELETE from public.ingest_log WHERE source = $1`, [source]);
+    await forgetIngest(source);
   });
+}
+
+/** Removes every stored guide that is not one of `sources`, the guides in the docs store now */
+export async function removeGuidesNotIn(sources: string[]): Promise<string[]> {
+  if (!sources.length) throw new Error('No guides found: refusing to remove all stored ones');
+  await getVectorStore(); // creates the passages table on an empty database
+  // Every table a guide is in: a failed run can leave rows without an ingest record
+  const { rows } = await pool.query<{ source: string }>(
+    `SELECT source FROM public.ingest_log
+     UNION
+     SELECT source FROM public.guide_images
+     UNION
+     SELECT metadata->>'source' FROM ${CHUNKS_TABLE} WHERE metadata->>'source' IS NOT NULL`,
+  );
+  const removed = rows.map((r) => r.source).filter((source) => !sources.includes(source));
+  for (const source of removed) await removeDocument(source);
+  return removed;
 }

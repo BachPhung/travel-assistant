@@ -1,13 +1,14 @@
-// Graceful shutdown for the API and the worker.
+// Graceful shutdown for the API.
 // Registering a signal handler disables Node's default exit on that signal, so every path out of
-// here must end in process.exit, or the process keeps running until ECS sends SIGKILL.
+// here must end in process.exit, or the process keeps running until it gets SIGKILL.
 
-// ECS sends SIGKILL 30s after SIGTERM (the default stopTimeout): give up a little before that
+// Shorter than the 30s a container host usually waits before SIGKILL. Lambda allows about 2s, so there
+// nothing may depend on this cleanup: telemetry is sent before each response ends (flushTelemetry)
 const SHUTDOWN_DEADLINE_MS = 25_000;
 
 type Log = { info: (msg: string) => void; error: (msg: string) => void };
 
-/** Runs `cleanup` once on SIGTERM (ECS, Docker) or SIGINT (Ctrl+C), then exits. */
+/** Runs `cleanup` once on SIGTERM (Docker, Lambda) or SIGINT (Ctrl+C), then exits. */
 export function onShutdown(cleanup: () => Promise<void>, log: Log = console): void {
   let shuttingDown = false;
 

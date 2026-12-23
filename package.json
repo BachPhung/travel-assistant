@@ -17,16 +17,10 @@
     "migrate:create": "db-migrate create",
     "migrate:up": "db-migrate up",
     "migrate:down": "db-migrate down",
-    "worker": "tsx src/worker.ts",
-    "worker:dev": "tsx watch src/worker.ts",
-    "docs": "scripts/s3-docs.sh",
     "eval": "tsx scripts/eval-retrieval.ts",
     "build": "tsc -p tsconfig.build.json",
-    "infra:up": "scripts/infra.sh up",
-    "infra:down": "scripts/infra.sh down",
     "infra:deploy": "scripts/infra.sh deploy",
-    "infra:status": "scripts/infra.sh status",
-    "infra:dns": "scripts/infra.sh dns",
+    "ingest:prod": "scripts/infra.sh ingest",
     "web:deploy": "scripts/infra.sh web"
   },
   "repository": {
@@ -46,7 +40,7 @@
   "type": "module",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1155.0",
-    "@aws-sdk/client-sqs": "^3.1155.0",
+    "@aws-sdk/client-ssm": "^3.1196.0",
     "@fastify/rate-limit": "^11.2.1",
     "@langchain/anthropic": "^1.5.12",
     "@langchain/community": "^1.1.29",

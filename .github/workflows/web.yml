@@ -3,7 +3,7 @@ name: Web
 # Runs only when something under web/ changes: lint and build it; on main, also publish it to
 # bachphung.dev.
 # Only the files are published: changes to the TravelWeb stack itself still go out through
-# `scripts/infra.sh web`.
+# `scripts/infra.sh deploy`.
 on:
   push:
     branches: [main]
