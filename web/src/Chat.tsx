@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Coverage } from './Coverage.tsx';
-import { EXAMPLE_QUESTIONS } from './destinations.ts';
+import { useEffect, useRef, useState } from 'react';
+import { Composer } from './Composer.tsx';
 import { MessageView } from './MessageView.tsx';
 import { Sidebar } from './Sidebar.tsx';
+import { TripIdeas } from './TripIdeas.tsx';
 import { useChat } from './useChat.ts';
 import { useThreads } from './useThreads.ts';
-
-const MAX_MESSAGE_LENGTH = 2000; // the server rejects longer messages
+import './chat.css';
 
 type Props = {
   email?: string;
@@ -20,11 +19,14 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
   const threads = useThreads(onSignedOut);
   const [input, setInput] = useState('');
   const [menuOpen, setMenuOpen] = useState(false); // the sidebar, on narrow screens
+  const threadRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Keep the newest text in view while the answer streams in
-  useEffect(() => bottomRef.current?.scrollIntoView({ block: 'end' }), [messages]);
+  useEffect(() => {
+    if (messages.length > 0) bottomRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages]);
 
   // Escape closes the sidebar on narrow screens; focus moves into it and back to the menu button
   useEffect(() => {
@@ -48,17 +50,24 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
     void chat.send(text);
   }
 
-  function submit(e?: FormEvent) {
-    e?.preventDefault();
-    const text = input.trim();
-    if (!text || !canAsk) return;
+  function submit() {
+    if (!input.trim() || !canAsk) return;
     setInput('');
-    ask(text);
+    ask(input.trim());
+    // Asked with the button, which now gives way to Stop: don't lose the keyboard user's place
+    if (document.activeElement instanceof HTMLButtonElement) threadRef.current?.focus();
   }
 
-  // Enter sends, Shift+Enter starts a new line
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+  function stop() {
+    chat.stop();
+    threadRef.current?.focus(); // the button gives way to Ask
+  }
+
+  // The chosen card goes away with the start page: move focus to where the answer appears, not to
+  // the question box, which would open the keyboard on a phone
+  function pickTrip(question: string) {
+    ask(question);
+    threadRef.current?.focus();
   }
 
   function newChat() {
@@ -108,50 +117,42 @@ export function Chat({ email, onSignOut, onSignedOut }: Props) {
           </button>
         </header>
 
-        <main className="thread" aria-busy={chat.loadingHistory}>
-          {empty && (
-            <section className="welcome">
-              <h1>Where are you going?</h1>
-              <Coverage />
-              <ul className="examples">
-                {EXAMPLE_QUESTIONS.map((q) => (
-                  <li key={q}>
-                    <button onClick={() => ask(q)}>{q}</button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {messages.map((m) => (
-            <MessageView
-              key={m.id}
-              message={m}
-              onRate={(value) => m.traceId && void chat.rate(m.id, m.traceId, value)}
-            />
-          ))}
-          <div ref={bottomRef} />
-        </main>
-
-        <form className="composer" onSubmit={submit}>
-          <textarea
+        {/* The question box keeps its place among these children, so it keeps its text and focus
+            when it moves from the middle of the start page to the bottom */}
+        <main className="conversation" data-empty={empty}>
+          <div
+            className="thread"
+            ref={threadRef}
+            role="region"
+            aria-label="Conversation"
+            tabIndex={-1}
+            aria-busy={chat.loadingHistory}
+          >
+            {empty && (
+              <h1 className="greeting">
+                <CompassIcon />
+                Where are you going?
+              </h1>
+            )}
+            {messages.map((m) => (
+              <MessageView
+                key={m.id}
+                message={m}
+                onRate={(value) => m.traceId && void chat.rate(m.id, m.traceId, value)}
+              />
+            ))}
+            <div ref={bottomRef} />
+          </div>
+          <Composer
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="Ask about opening hours, tickets, getting around…"
-            rows={2}
-            maxLength={MAX_MESSAGE_LENGTH}
-            aria-label="Your question"
+            busy={busy}
+            loading={chat.loadingHistory}
+            onChange={setInput}
+            onSubmit={submit}
+            onStop={stop}
           />
-          {busy ? (
-            <button type="button" className="primary" onClick={chat.stop}>
-              Stop
-            </button>
-          ) : (
-            <button type="submit" className="primary" disabled={!input.trim() || !canAsk}>
-              Ask
-            </button>
-          )}
-        </form>
+          {empty && <TripIdeas disabled={!canAsk} onPick={pickTrip} />}
+        </main>
       </div>
     </div>
   );
@@ -161,6 +162,15 @@ function MenuIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
       <path d="M3 5.5h14M3 10h14M3 14.5h9" stroke="currentColor" strokeWidth="1.6" fill="none" />
+    </svg>
+  );
+}
+
+function CompassIcon() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="13.5" stroke="currentColor" strokeWidth="2" fill="none" />
+      <path d="M22.5 9.5 18.4 18.4 9.5 22.5 13.6 13.6Z" fill="currentColor" />
     </svg>
   );
 }

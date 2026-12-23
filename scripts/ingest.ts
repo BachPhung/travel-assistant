@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { getVectorStore, EMBED_DIMS } from '../src/vector-store.js';
-import { ingestDocument } from '../src/ingest.js';
+import { closeVectorStore, getVectorStore, EMBED_DIMS } from '../src/vector-store.js';
+import { ingestDocument, removeGuidesNotIn } from '../src/ingest.js';
 import { mediaStoreFromEnv } from '../src/media.js';
 import { runMigrations } from '../src/migrate.js';
 
@@ -48,14 +48,14 @@ await runMigrations();
 const store = await getVectorStore();
 await store.createHnswIndex({ dimensions: EMBED_DIMS });
 
-for (const file of await readdir(docsDir)) {
-  if (!file.endsWith('.md')) continue;
+const guides = (await readdir(docsDir)).filter((file) => file.endsWith('.md'));
+for (const file of guides) {
   const text = await readFile(path.join(docsDir, file), 'utf8');
   const { status, chunks, missing } = await ingestWithRetry(file, text);
   const note = missing.length ? `, missing images: ${missing.join(', ')}` : '';
   console.log(`${file}: ${status}, ${chunks} chunks${note}`);
 }
 
-// store.end() releases the client PGVectorStore holds, then closes the pool;
-// pool.end() alone would wait forever for that client.
-await store.end();
+for (const removed of await removeGuidesNotIn(guides)) console.log(`${removed}: removed`);
+
+await closeVectorStore();

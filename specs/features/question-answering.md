@@ -9,7 +9,8 @@ An account asks a question in a thread and gets an answer drawn only from the tr
 
 ## Request
 - A question is 1–2000 characters, sent with its thread id.
-- At most 100 requests per minute per client IP reach the API, counted before sign-in is checked; `/health` is exempt.
+- At most 100 requests per minute per client IP reach the API, counted before sign-in is checked; `/health` is exempt. A request past the limit gets HTTP 429 with `Retry-After`.
+- In production the client IP is the address that connected to the delivery network, never one the client states; it is also the address the logs show.
 - The thread's title and update time are recorded before answering; a failure to record them does not stop the answer.
 
 ## Finding Passages
@@ -29,8 +30,8 @@ An account asks a question in a thread and gets an answer drawn only from the tr
 
 ## Limits
 - The whole answer must finish within 90 seconds; otherwise it stops with "This is taking too long, please try again" (HTTP 504 when not streamed).
-- If the answer model fails, a backup model answers instead.
+- If the answer model or the model of an internal step fails, a backup model takes over that step.
 - A response that is not streamed returns the answer, the keys of the guides it used and a trace id.
 
 ## Implementation Guidance
-- The answer model defaults to Claude Sonnet 5; the backup and the rewrite, grading and memory steps default to Claude Haiku 4.5. Both are deployment settings.
+- The answer model and the rewrite, grading and memory steps default to Claude Haiku 5.5; both are deployment settings. The backup is Claude Haiku 4.5.

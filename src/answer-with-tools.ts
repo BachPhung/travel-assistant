@@ -1,4 +1,4 @@
-import { ToolMessage, type AIMessage, type BaseMessage } from '@langchain/core/messages';
+import { AIMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
 import type { ToolCall } from '@langchain/core/messages/tool';
 import { llm, answerLlmWithTools } from './llm.js';
 import { toolsByName } from './tools/tools.js';
@@ -27,6 +27,20 @@ async function runTool(call: ToolCall, signal?: AbortSignal): Promise<ToolMessag
 }
 
 /**
+ * The answer without its thinking blocks. Claude only accepts a replayed thinking block after the
+ * exact prompt that produced it, and the next question comes with other documents.
+ */
+const withoutThinking = (answer: AIMessage): AIMessage =>
+  typeof answer.content === 'string'
+    ? answer
+    : new AIMessage({
+        id: answer.id,
+        content: answer.text,
+        usage_metadata: answer.usage_metadata,
+        response_metadata: answer.response_metadata,
+      });
+
+/**
  * The answer model may look things up (weather) before answering: up to MAX_TOOL_ROUNDS rounds of
  * tool calls, then a final reply. Only that final AIMessage is returned, so the thread stores no
  * tool traffic. After the last round the model answers without tools, with what it has.
@@ -39,10 +53,10 @@ export async function answerWithTools(
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     signal?.throwIfAborted();
     const res = await answerLlmWithTools.invoke(turn, { signal, tags: [roundTag(round)] });
-    if (!res.tool_calls?.length) return res;
+    if (!res.tool_calls?.length) return withoutThinking(res);
     const results = await Promise.all(res.tool_calls.map((call) => runTool(call, signal)));
     turn.push(res, ...results);
   }
   signal?.throwIfAborted();
-  return llm.invoke(turn, { signal, tags: [roundTag('final')] });
+  return withoutThinking(await llm.invoke(turn, { signal, tags: [roundTag('final')] }));
 }

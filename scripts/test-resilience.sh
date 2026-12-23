@@ -12,8 +12,8 @@ PORT="${TEST_PORT:-3100}"
 BASE="http://localhost:$PORT"
 APP_NAME="resilience-test"
 LOGS="$(mktemp -d)"
-AUTH_DOMAIN="https://travel-assistant-bach.auth.eu-north-1.amazoncognito.com"
-CLIENT_ID="3ln2vmk2pehnuo8459r6phpq81"
+AUTH_DOMAIN="https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com"
+CLIENT_ID="7nttlpdaa77l4igr870b8ue4c4"
 # A fresh thread per case (set in start_server): an earlier case's answer in the history would let
 # the model answer from it and mask how the app behaves now
 THREAD=""

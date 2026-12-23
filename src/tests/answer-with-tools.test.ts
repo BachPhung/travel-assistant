@@ -72,6 +72,27 @@ await test('a reply without tool calls is the answer, after one model call', asy
   assert.equal(withoutTools.invoke.mock.callCount(), 0);
 });
 
+await test('the answer keeps its text, id and usage but not the thinking behind it', async () => {
+  reset();
+  const usage = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
+  withTools.script(
+    new AIMessage({
+      id: 'msg_1',
+      content: [
+        { type: 'thinking', thinking: '', signature: 'sig' },
+        { type: 'text', text: 'Hà Nội is ' },
+        { type: 'text', text: 'warm.' },
+      ],
+      usage_metadata: usage,
+    }),
+  );
+
+  const answer = await answerWithTools(prompt);
+  assert.equal(answer.content, 'Hà Nội is warm.');
+  assert.equal(answer.id, 'msg_1');
+  assert.deepEqual(answer.usage_metadata, usage);
+});
+
 await test('tool results follow the message that asked for them, then the model is asked again', async () => {
   reset();
   const ask = askingFor(toolCall('get_weather_forecast', 'call-1'));

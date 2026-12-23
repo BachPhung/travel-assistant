@@ -1,19 +1,15 @@
-/* The signed-out page. The passport page of city stamps is the one loud element: it says
-   what the guides cover in the same visual language the chat uses for sources. */
+/* The signed-out page. The passport page of city stamps is the one loud element: it says which
+   cities the guides cover. */
 
 .landing {
-  --visa: #e6eeec;
-  --guilloche: color-mix(in srgb, var(--ink-blue) 9%, transparent);
+  --visa: light-dark(#f0eee6, #18222a);
+  --guilloche: light-dark(
+    color-mix(in srgb, var(--ink-blue) 9%, transparent),
+    color-mix(in srgb, var(--ink-blue) 8%, transparent)
+  );
   --page: min(1160px, 100%);
 
   min-height: 100dvh;
-}
-
-@media (prefers-color-scheme: dark) {
-  .landing {
-    --visa: #18222a;
-    --guilloche: color-mix(in srgb, var(--ink-blue) 8%, transparent);
-  }
 }
 
 .landing-head,
@@ -25,6 +21,9 @@
 }
 
 .landing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-block: 28px;
 }
 
@@ -105,6 +104,34 @@
   margin-top: 14px;
   font-size: 14px;
   color: var(--faded);
+}
+
+.ink-blue {
+  --stamp-ink: var(--ink-blue);
+}
+
+.ink-green {
+  --stamp-ink: var(--ink-green);
+}
+
+.ink-violet {
+  --stamp-ink: var(--ink-violet);
+}
+
+.ink-amber {
+  --stamp-ink: var(--ink-amber);
+}
+
+.stamp-city {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.stamp-country {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 .visa-stamp {

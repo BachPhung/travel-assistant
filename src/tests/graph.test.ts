@@ -72,7 +72,7 @@ const findImages = mock.fn((ids: number[]) =>
   Promise.resolve(scene.images.filter((i) => ids.includes(i.id))),
 );
 
-const structuredBy = (name: string | undefined) => {
+const structuredBy = (name: string) => {
   if (name === 'search_query') return { invoke: rewrites };
   if (name === 'save_memories') return { invoke: extractions };
   return { invoke: grades };
@@ -88,10 +88,7 @@ mock.module('../env.ts', { namedExports: { env: { DATABASE_URL: 'postgres://unus
 mock.module('../db.ts', { namedExports: { pool: {}, POOL_TIMEOUTS: {} } });
 mock.module('../llm.ts', {
   namedExports: {
-    fastLlm: {
-      withStructuredOutput: (_schema: unknown, opts?: { name?: string }) =>
-        structuredBy(opts?.name),
-    },
+    fastStructured: (_schema: unknown, opts: { name: string }) => structuredBy(opts.name),
   },
 });
 mock.module('../rag.ts', { namedExports: { retrieve } });
@@ -146,6 +143,12 @@ await test('the search runs on the rewritten query, and the answer sees only the
   );
   assert.doesNotMatch(documents, /Hỏa Lò/);
   assert.match(system, /Write the whole answer in Vietnamese\./);
+});
+
+await test('the answer is told the weekday with the date, so "this weekend" lands on the right days', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-23T23:30:00Z') });
+  const { system } = await ask('weather in Tampere this weekend?', 'user-weekend');
+  assert.match(system, /Today is Wednesday 2026-12-23 \(UTC\)\./);
 });
 
 await test("the answer sees the account's remembered facts in a later thread, the newest per topic", async () => {

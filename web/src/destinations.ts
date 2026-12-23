@@ -1,4 +1,4 @@
-// The guides the assistant answers from (data/docs). Kept here so the welcome screen can say
+// The guides the assistant answers from (data/docs). Kept here so the landing page can say
 // what it covers; a source file name maps to its place with placeOf().
 export type Place = { city: string; country: string };
 
@@ -33,10 +33,3 @@ export const DESTINATIONS: Place[] = [
   'vietnam_ho-chi-minh-city.md',
   'vietnam_long-xuyen.md',
 ].map(placeOf);
-
-// Real questions the guides answer (from data/eval/retrieval.jsonl), one per language mix
-export const EXAMPLE_QUESTIONS = [
-  'Is the Louvre open on Tuesday?',
-  'Văn Miếu mở cửa mấy giờ, vé vào bao nhiêu?',
-  'Do foreigners need a permit to ride the Ha Giang Loop?',
-];

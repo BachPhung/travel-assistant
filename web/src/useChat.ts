@@ -8,7 +8,6 @@ export type Message = {
   text: string;
   status?: string; // what the server is doing, shown until the first token arrives
   error?: string;
-  sources?: string[];
   images?: ImageRef[]; // the pictures this answer may show, from the server's allowlist
   traceId?: string; // needed to send 👍/👎
   feedback?: 0 | 1;
@@ -113,7 +112,6 @@ export function useChat(onSignedOut: () => void) {
         if (ev.type === 'token') patchLast((m) => ({ text: m.text + ev.text, status: undefined }));
         if (ev.type === 'done') {
           patchLast(() => ({
-            sources: ev.sources,
             traceId: ev.traceId,
             status: undefined,
           }));

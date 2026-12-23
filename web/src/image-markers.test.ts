@@ -49,7 +49,6 @@ await test('a marker cut at the end of the stream is hidden; a citation is not',
 await test('AnswerText renders exactly one <img> per placed image, on every render', () => {
   const props = {
     text: 'Hồ Gươm.\n\n[image:42]\n\n[x](#image-42) and ![evil](https://evil.example/x.png)',
-    inkOf: () => 'blue',
     images: [image(42)],
   };
   for (let i = 0; i < 2; i++) {
@@ -67,7 +66,7 @@ await test('links to #image- the model wrote are defused before ours are placed'
 
 await test('a link to #image- the model wrote itself shows no image', () => {
   const html = renderToString(
-    createElement(AnswerText, { text: '[x](#image-42)', inkOf: () => 'blue', images: [image(42)] }),
+    createElement(AnswerText, { text: '[x](#image-42)', images: [image(42)] }),
   );
   assert.doesNotMatch(html, /<img /);
 });

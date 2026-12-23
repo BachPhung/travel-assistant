@@ -24,6 +24,8 @@ let added: Doc[] = [];
 let commits: Commit[] = [];
 let lockParams: unknown[][] = [];
 let nextId = 100;
+let stored: string[] = [];
+let addFailure: Error | undefined;
 
 function reset() {
   calls = [];
@@ -36,12 +38,16 @@ function reset() {
   commits = [];
   lockParams = [];
   nextId = 100;
+  stored = [];
+  addFailure = undefined;
   processImage.mock.resetCalls();
   saveImage.mock.resetCalls();
 }
 
 const pool = {
   query(sql: string, params: unknown[]) {
+    if (sql.includes('UNION'))
+      return Promise.resolve({ rows: stored.map((source) => ({ source })) });
     if (sql.includes('SELECT hash FROM public.ingest_log')) {
       calls.push('read version');
       return Promise.resolve({ rows: loggedHash ? [{ hash: loggedHash }] : [] });
@@ -72,6 +78,7 @@ const store = {
     return Promise.resolve();
   },
   addVectors(_vectors: number[][], docs: Doc[]) {
+    if (addFailure) return Promise.reject(addFailure);
     calls.push('add passages');
     added = docs;
     return Promise.resolve();
@@ -106,6 +113,7 @@ mock.module('../vector-store.ts', {
         return Promise.resolve(texts.map(() => [0.1, 0.2]));
       },
     },
+    CHUNKS_TABLE: 'travel_chunks',
     getVectorStore: () => Promise.resolve(store),
   },
 });
@@ -130,7 +138,7 @@ mock.module('../images.ts', {
 // Missing and rejected images are logged as warnings; keep the test output readable
 mock.method(console, 'warn', () => {});
 
-const { ingestDocument, removeDocument } = await import('../ingest.ts');
+const { ingestDocument, removeDocument, removeGuidesNotIn } = await import('../ingest.ts');
 
 const media = {
   put(key: string) {
@@ -366,4 +374,31 @@ await test('removing a guide deletes its passages, image list and ingest record 
     'release',
   ]);
   assert.deepEqual(lockParams[0]?.[1], SOURCE);
+});
+
+await test('a run that fails while swapping passages leaves no ingest record, so the next one repeats it', async () => {
+  reset();
+  addFailure = new Error('connection lost');
+
+  await assert.rejects(ingest('# Hà Nội\n\nPhở everywhere.'), /connection lost/);
+
+  assertInOrder(['embed', `delete ingest_log ${SOURCE}`, `delete passages ${SOURCE}`, 'unlock']);
+  assert.equal(commits.length, 0);
+});
+
+await test('stored guides that are no longer in the docs store are removed, and only those', async () => {
+  reset();
+  stored = ['a.md', 'gone.md', 'b.md'];
+  assert.deepEqual(await removeGuidesNotIn(['a.md', 'b.md', 'new.md']), ['gone.md']);
+  assert.deepEqual(
+    calls.filter((c) => c.startsWith('delete passages')),
+    ['delete passages gone.md'],
+  );
+});
+
+await test('an empty docs store removes nothing: it is taken for a wrong folder', async () => {
+  reset();
+  stored = ['a.md'];
+  await assert.rejects(removeGuidesNotIn([]), /No guides/);
+  assert.deepEqual(calls, []);
 });

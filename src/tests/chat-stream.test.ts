@@ -210,6 +210,22 @@ await test('a successful stream ends with done as its only final event', async (
   assertEndsWith(await eventsOf(), 'done');
 });
 
+await test('traces are sent after the last event and before the stream closes, failures included', async () => {
+  const order: string[] = [];
+  fakes.flushTelemetry.mock.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    order.push('flushed');
+  });
+  for (const failure of [undefined, new Error('boom'), timeoutError()]) {
+    order.length = 0;
+    streaming([written('Hi')], failure);
+    const res = await askStream({ threadId: 't1', message: 'Hi' });
+    order.push('closed');
+    assert.deepEqual(order, ['flushed', 'closed']);
+    assert.equal(parseSse(res.body).at(-1)?.[0], failure ? 'error' : 'done');
+  }
+});
+
 await test('quota refusals are HTTP 429 answers before any stream opens', async () => {
   const refusals = [
     ['user_limit', "You have reached today's question limit. It resets at 00:00 UTC."],

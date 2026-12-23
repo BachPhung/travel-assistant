@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "esModuleInterop": true
   },
-  "include": ["bin", "lib"]
+  "include": ["bin", "lib", "test"]
 }

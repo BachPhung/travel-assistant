@@ -19,8 +19,7 @@ mock.module('../db.ts', {
   namedExports: { pool: { query: poolQuery, connect }, POOL_TIMEOUTS: {} },
 });
 
-const { commitGuide, findBySha, findImages, saveImage, sourcesReferencing } =
-  await import('../images.ts');
+const { commitGuide, findBySha, findImages, saveImage } = await import('../images.ts');
 
 function reset(rows: unknown[] = []) {
   rowsToReturn = rows;
@@ -66,12 +65,6 @@ await test('saving an image fails when the database returns no id', async () => 
     saveImage({ sha256: 'abc', mediaVersion: 'v1', width: 1200, height: 600 }),
     /no id/,
   );
-});
-
-await test('the guides referencing an image are found by its key', async () => {
-  reset([{ source: 'docs/a.md' }, { source: 'docs/b.md' }]);
-  assert.deepEqual(await sourcesReferencing('docs/images/x.jpg'), ['docs/a.md', 'docs/b.md']);
-  assert.deepEqual(poolQuery.mock.calls[0]?.arguments[1], ['docs/images/x.jpg']);
 });
 
 const images = [

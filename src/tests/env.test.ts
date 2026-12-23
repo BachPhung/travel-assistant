@@ -9,11 +9,6 @@ mock.module('dotenv/config', { namedExports: {} });
 
 const KEYS = [
   'DATABASE_URL',
-  'PGHOST',
-  'PGPORT',
-  'PGUSER',
-  'PGPASSWORD',
-  'PGDATABASE',
   'PORT',
   'ANTHROPIC_API_KEY',
   'AUTH_ISSUER',
@@ -21,6 +16,10 @@ const KEYS = [
   'DAILY_QUESTIONS_PER_USER',
   'DAILY_QUESTIONS_TOTAL',
   'PG_POOL_MAX',
+  'PG_POOL_MAX_USES',
+  'RUN_MIGRATIONS_ON_START',
+  'ORIGIN_SECRET',
+  'TRUSTED_PROXY_HOPS',
   'CHAT_TIMEOUT_MS',
 ];
 
@@ -56,40 +55,9 @@ async function loadEnv(vars: Record<string, string>): Promise<Env> {
   }
 }
 
-await test('DATABASE_URL wins over the PG* parts', async () => {
-  const env = await loadEnv({
-    ...required,
-    DATABASE_URL: 'postgres://local:pw@localhost:5432/travel',
-    PGHOST: 'rds.example.com',
-    PGUSER: 'app',
-    PGDATABASE: 'travel',
-  });
-  assert.equal(env.DATABASE_URL, 'postgres://local:pw@localhost:5432/travel');
-});
-
-await test('the PG* parts build a URL with an encoded password and full TLS verification', async () => {
-  const env = await loadEnv({
-    ...required,
-    PGHOST: 'rds.example.com',
-    PGPORT: '6543',
-    PGUSER: 'app',
-    PGPASSWORD: 'p@ss/w:rd?#',
-    PGDATABASE: 'travel',
-  });
-  assert.equal(
-    env.DATABASE_URL,
-    'postgres://app:p%40ss%2Fw%3Ard%3F%23@rds.example.com:6543/travel?sslmode=verify-full',
-  );
-});
-
-await test('the PG* parts default to port 5432', async () => {
-  const env = await loadEnv({ ...required, PGHOST: 'db', PGUSER: 'app', PGDATABASE: 'travel' });
-  assert.equal(env.DATABASE_URL, 'postgres://app:@db:5432/travel?sslmode=verify-full');
-});
-
-await test('startup fails without a database location', async () => {
-  await assert.rejects(loadEnv(required), /Set DATABASE_URL/);
-  await assert.rejects(loadEnv({ ...required, PGHOST: 'db', PGUSER: 'app' }), /Set DATABASE_URL/);
+await test('startup fails without a database address', async () => {
+  await assert.rejects(loadEnv(required), /DATABASE_URL/);
+  await assert.rejects(loadEnv({ ...required, DATABASE_URL: '' }), /DATABASE_URL/);
 });
 
 await test('startup fails when the Anthropic key, issuer URL or client id is missing or malformed', async () => {
@@ -101,10 +69,10 @@ await test('startup fails when the Anthropic key, issuer URL or client id is mis
   await assert.rejects(loadEnv({ ...required, ...db, AUTH_CLIENT_ID: '' }));
 });
 
-await test('defaults follow the specs: 20 questions per account, 500 in total, 90 s per answer', async () => {
+await test('defaults follow the specs: 20 questions per account, 100 in total, 90 s per answer', async () => {
   const env = await loadEnv({ ...required, DATABASE_URL: 'postgres://x' });
   assert.equal(env.DAILY_QUESTIONS_PER_USER, 20);
-  assert.equal(env.DAILY_QUESTIONS_TOTAL, 500);
+  assert.equal(env.DAILY_QUESTIONS_TOTAL, 100);
   assert.equal(env.CHAT_TIMEOUT_MS, 90_000);
 });
 
@@ -115,4 +83,25 @@ await test('numeric settings are read from strings and must be positive whole nu
   assert.equal(env.PORT, 8080);
   await assert.rejects(loadEnv({ ...base, DAILY_QUESTIONS_TOTAL: '0' }));
   await assert.rejects(loadEnv({ ...base, DAILY_QUESTIONS_PER_USER: '2.5' }));
+});
+
+await test('the hosting settings default to local development and are read from strings', async () => {
+  const base = { ...required, DATABASE_URL: 'postgres://x' };
+  const local = await loadEnv(base);
+  assert.equal(local.ORIGIN_SECRET, undefined);
+  assert.equal(local.PG_POOL_MAX_USES, undefined);
+  assert.equal(local.RUN_MIGRATIONS_ON_START, true);
+  assert.equal(local.TRUSTED_PROXY_HOPS, 2);
+
+  const hosted = await loadEnv({
+    ...base,
+    ORIGIN_SECRET: 's'.repeat(32),
+    PG_POOL_MAX_USES: '1',
+    RUN_MIGRATIONS_ON_START: 'false',
+    TRUSTED_PROXY_HOPS: '1',
+  });
+  assert.equal(hosted.PG_POOL_MAX_USES, 1);
+  assert.equal(hosted.RUN_MIGRATIONS_ON_START, false);
+  assert.equal(hosted.TRUSTED_PROXY_HOPS, 1);
+  await assert.rejects(loadEnv({ ...base, ORIGIN_SECRET: 'too short' }));
 });

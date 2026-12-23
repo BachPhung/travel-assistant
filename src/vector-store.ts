@@ -3,6 +3,7 @@ import { VoyageEmbeddings } from '@langchain/community/embeddings/voyage';
 import { pool } from './db.js';
 
 export const EMBED_DIMS = 1024;
+export const CHUNKS_TABLE = 'travel_chunks';
 
 export const embeddings = new VoyageEmbeddings({
   apiKey: process.env.VOYAGE_API_KEY,
@@ -13,8 +14,7 @@ export const embeddings = new VoyageEmbeddings({
 
 let store: PGVectorStore | undefined;
 
-// Closes the shared pg pool. PGVectorStore keeps one pool client checked out, so pool.end()
-// alone would wait for it forever; store.end() releases that client first.
+// Closes the shared pg pool, through the store when it is in use
 export async function closeVectorStore() {
   if (store) {
     await store.end();
@@ -24,18 +24,23 @@ export async function closeVectorStore() {
 }
 
 export async function getVectorStore() {
-  store ??= await PGVectorStore.initialize(embeddings, {
+  if (store) return store;
+  // Not PGVectorStore.initialize(): it also checks a client out of the pool and holds it unused.
+  // The pool does not watch a checked-out client, so when the database drops that connection
+  // (it suspends when idle) the error would end the process.
+  const created = new PGVectorStore(embeddings, {
     pool,
-    tableName: 'travel_chunks',
+    tableName: CHUNKS_TABLE,
     columns: {
       idColumnName: 'id',
       vectorColumnName: 'embeddings',
       contentColumnName: 'content',
       metadataColumnName: 'metadata',
     },
-    dimensions: EMBED_DIMS,
     distanceStrategy: 'cosine',
     scoreNormalization: 'similarity',
   });
+  await created.ensureTableInDatabase(EMBED_DIMS);
+  store = created;
   return store;
 }

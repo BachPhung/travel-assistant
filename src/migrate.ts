@@ -18,7 +18,9 @@ type ConnectionOptions = {
 
 // db-migrate's pg driver takes discrete fields, not a URL, so split DATABASE_URL once here
 export function connectionOptionsFrom(databaseUrl: string): ConnectionOptions {
-  const url = new URL(databaseUrl);
+  // Not new URL() alone: its error prints the whole address, password included
+  const url = URL.parse(databaseUrl);
+  if (!url) throw new Error('DATABASE_URL is not a valid URL');
   const sslMode = url.searchParams.get('sslmode');
   return {
     host: url.hostname,
@@ -35,7 +37,7 @@ export function connectionOptionsFrom(databaseUrl: string): ConnectionOptions {
 
 /**
  * Applies pending db-migrate migrations from ./migrations.
- * Safe to call from every API and worker task on startup: a Postgres advisory lock makes
+ * Safe to call from several processes at once: a Postgres advisory lock makes
  * concurrent callers wait, and the ones that get the lock later find nothing left to run.
  */
 export async function runMigrations(): Promise<void> {

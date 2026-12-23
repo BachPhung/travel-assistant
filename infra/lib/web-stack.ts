@@ -4,10 +4,9 @@ import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
-import * as route53 from 'aws-cdk-lib/aws-route53';
-import * as targets from 'aws-cdk-lib/aws-route53-targets';
+import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as s3 from 'aws-cdk-lib/aws-s3';
-import { ORIGIN_DOMAIN, WEB_DOMAIN } from './domain';
+import { ORIGIN_SECRET, ORIGIN_SECRET_HEADER, WEB_DOMAIN } from './domain';
 
 // The only workflow allowed to publish the site: pushes to main of this repository.
 // The repo uses GitHub's immutable OIDC subject, which pins the owner and repo ids: a repo
@@ -17,32 +16,20 @@ const GITHUB_REPO = 'BachPhung/travel-assistant';
 const GITHUB_SUB_PREFIX = 'repo:BachPhung@86548241/travel-assistant@1406782164';
 const GITHUB_OIDC = 'token.actions.githubusercontent.com';
 
-/**
- * The site's certificate, alone in us-east-1: CloudFront only accepts certificates from there.
- * Everything else lives in eu-north-1 with the rest of the app.
- */
-export class WebCertificateStack extends Stack {
-  readonly certificate: acm.ICertificate;
-
-  constructor(scope: Construct, id: string, props: StackProps & { zone: route53.IHostedZone }) {
-    super(scope, id, props);
-    this.certificate = new acm.Certificate(this, 'Certificate', {
-      domainName: WEB_DOMAIN,
-      validation: acm.CertificateValidation.fromDns(props.zone),
-    });
-  }
-}
-
 export interface WebStackProps extends StackProps {
-  zone: route53.IHostedZone;
-  /** From WebCertificateStack in us-east-1 */
-  certificate: acm.ICertificate;
+  /**
+   * The certificate for WEB_DOMAIN, requested by hand in us-east-1 (CloudFront only takes them from
+   * there). Without it the site is served on its cloudfront.net address only.
+   */
+  certificateArn?: string;
   /** Cognito endpoints the browser calls (discovery, token): allowed by the CSP */
   authOrigins: string[];
+  /** The API, from the TravelApi stack */
+  apiUrl: lambda.IFunctionUrl;
 }
 
 // A path without a file extension is a page of the single-page app, not a file in the bucket.
-// Only the default behavior runs this: /api/* goes to the ALB untouched.
+// Only the default behavior runs this.
 const SPA_ROUTING = `
 function handler(event) {
   var request = event.request;
@@ -50,18 +37,23 @@ function handler(event) {
   return request;
 }`;
 
+// Tells the API which address connected, replacing any value the client sent. X-Forwarded-For cannot
+// do it: what Lambda receives there is the client's own claim. The API reads it in src/client-ip.ts.
+const VIEWER_IP = `
+function handler(event) {
+  var request = event.request;
+  request.headers['x-viewer-ip'] = { value: event.viewer.ip };
+  return request;
+}`;
+
 /**
- * The web app: a private bucket behind CloudFront, which also forwards /api/* to the ALB so
- * the browser talks to one origin (no CORS). Long-lived: `infra:down` leaves it up and the site
- * keeps loading; only /api answers 502 until `infra:up`.
+ * The web app: a private bucket behind CloudFront, which also forwards /api/* to the API so
+ * the browser talks to one origin (no CORS). The pages load whether or not the API is up.
  *
  * The files are published by scripts/publish-web.sh (from `scripts/infra.sh web`, or from CI on
  * every push to main), not by CDK, so the stack never needs a built web/dist to synth.
  */
 export class WebStack extends Stack {
-  /** Resized answer images, written by the ingest worker in TravelRagDev */
-  readonly mediaBucket: s3.IBucket;
-
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props);
 
@@ -73,11 +65,10 @@ export class WebStack extends Stack {
       autoDeleteObjects: true,
     });
 
-    // Here, not with the worker: the database `infra:up` restores remembers which images are
-    // already encoded and never encodes them again, so the files must outlive `infra:down`.
-    // Destroying this stack loses them; changing ENCODER in src/media.ts encodes them all again.
-    // TravelRagDev imports its name and ARN: while that stack is up, this bucket can't be replaced.
-    this.mediaBucket = new s3.Bucket(this, 'Media', {
+    // Resized answer images, written by `scripts/infra.sh ingest`. The database remembers which
+    // images are already here and never uploads them again. If this bucket is lost, empty the tables
+    // guide_images, images and ingest_log together, then ingest again.
+    const mediaBucket = new s3.Bucket(this, 'Media', {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
       removalPolicy: RemovalPolicy.DESTROY,
@@ -116,8 +107,10 @@ export class WebStack extends Stack {
     });
 
     const distribution = new cloudfront.Distribution(this, 'Site', {
-      domainNames: [WEB_DOMAIN],
-      certificate: props.certificate,
+      ...(props.certificateArn && {
+        domainNames: [WEB_DOMAIN],
+        certificate: acm.Certificate.fromCertificateArn(this, 'Certificate', props.certificateArn),
+      }),
       defaultRootObject: 'index.html',
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       defaultBehavior: {
@@ -138,8 +131,8 @@ export class WebStack extends Stack {
       },
       additionalBehaviors: {
         '/api/*': {
-          origin: new origins.HttpOrigin(ORIGIN_DOMAIN, {
-            protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+          origin: new origins.FunctionUrlOrigin(props.apiUrl, {
+            customHeaders: { [ORIGIN_SECRET_HEADER]: ORIGIN_SECRET },
             // The longest silence allowed between bytes. An answer streams status and token
             // events, but retrieval before the first one can take a while.
             readTimeout: Duration.seconds(60),
@@ -150,21 +143,26 @@ export class WebStack extends Stack {
           // "All viewer headers" is the only way to forward Authorization on a GET.
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          functionAssociations: [
+            {
+              eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+              function: new cloudfront.Function(this, 'ViewerIp', {
+                code: cloudfront.FunctionCode.fromInline(VIEWER_IP),
+                runtime: cloudfront.FunctionRuntime.JS_2_0,
+              }),
+            },
+          ],
         },
         // Answer images: the URL path is the object key (media/<version>/<hash>-<width>.webp).
-        // Each URL always means the same file, so the worker's year-long immutable Cache-Control holds
+        // Each URL always means the same file, so its year-long immutable Cache-Control holds
         '/media/*': {
-          origin: origins.S3BucketOrigin.withOriginAccessControl(this.mediaBucket),
+          origin: origins.S3BucketOrigin.withOriginAccessControl(mediaBucket),
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
           responseHeadersPolicy: securityHeaders,
         },
       },
     });
-
-    const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
-    new route53.ARecord(this, 'Ipv4', { zone: props.zone, recordName: WEB_DOMAIN, target });
-    new route53.AaaaRecord(this, 'Ipv6', { zone: props.zone, recordName: WEB_DOMAIN, target });
 
     const publisher = githubPublisherRole(this);
     // Read/write includes delete, which `s3 sync --delete` needs for files a build no longer has
@@ -190,7 +188,11 @@ export class WebStack extends Stack {
       }),
     );
 
-    new CfnOutput(this, 'WebUrl', { value: `https://${WEB_DOMAIN}/` });
+    const host = props.certificateArn ? WEB_DOMAIN : distribution.distributionDomainName;
+    new CfnOutput(this, 'WebUrl', { value: `https://${host}/` });
+    new CfnOutput(this, 'MediaBucket', { value: mediaBucket.bucketName });
+    // The target of the domain's ALIAS record
+    new CfnOutput(this, 'DistributionDomain', { value: distribution.distributionDomainName });
     new CfnOutput(this, 'WebBucket', { value: bucket.bucketName });
     new CfnOutput(this, 'DistributionId', { value: distribution.distributionId });
     new CfnOutput(this, 'PublisherRoleArn', { value: publisher.roleArn });

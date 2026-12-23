@@ -11,15 +11,14 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
-# RDS CA bundle, so Postgres SSL can verify the server certificate
-ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /certs/rds-global-bundle.pem
-RUN chmod 644 /certs/rds-global-bundle.pem
-ENV NODE_EXTRA_CA_CERTS=/certs/rds-global-bundle.pem
+# On Lambda this extension turns each invocation into an HTTP request to the server and streams the
+# response back; anywhere else nothing starts it
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
-# db-migrate migrations, applied by runMigrations() when the API or worker starts
+# Applied when the server starts, unless RUN_MIGRATIONS_ON_START is false (on Lambda)
 COPY migrations ./migrations
 USER node
 EXPOSE 3000
-CMD ["node", "dist/server.js"]
+CMD ["node", "dist/lambda.js"]

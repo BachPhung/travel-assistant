@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build web/ and publish it to the TravelWeb bucket behind CloudFront.
-# Run by `scripts/infra.sh web` after it deploys the stack, and by CI on every push to main that
+# Run by `scripts/infra.sh web`, and by CI on every push to main that
 # touches web/. Expects AWS credentials (a profile or the CI role) and AWS_REGION in the env.
 set -euo pipefail
 

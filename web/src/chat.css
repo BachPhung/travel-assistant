@@ -1,0 +1,261 @@
+/* The signed-in page: in the dark it is neutral grey, so the photos are the only strong color.
+   Those tokens are overridden here only; the landing page keeps its own. */
+
+.shell {
+  --paper: light-dark(#faf9f5, #212121);
+  --paper-raised: light-dark(#ffffff, #2c2c2c);
+  --ink: light-dark(#141413, #ececec);
+  --faded: light-dark(#6b6a64, #a6a6a6);
+  --rule: light-dark(#dedcd1, #3d3d3d);
+  --note: light-dark(#f0eee6, #303030);
+  --shelf: light-dark(#f5f4ed, #1a1a1a);
+  --action: light-dark(#c6613f, #ececec); /* the Ask and Stop button */
+
+  --column: calc(var(--measure) + 2 * var(--gutter));
+
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* ── The open conversation: messages, then the question box docked under them ── */
+
+.conversation {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.thread {
+  overflow-y: auto;
+  padding: 32px var(--gutter) 48px;
+}
+
+.thread:focus {
+  outline: none; /* focused by script after a trip is chosen, never by Tab */
+}
+
+.thread > * {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+/* An empty one: greeting, question box and trips as one block in the middle, scrolling together */
+.conversation[data-empty='true'] {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+[data-empty='true'] > .thread {
+  overflow: visible;
+  margin-top: auto; /* auto margins center the block, and never cut its top off when it is tall */
+  padding-block: 40px 28px;
+}
+
+[data-empty='true'] > .trips {
+  margin-bottom: auto;
+}
+
+.greeting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: 400 clamp(28px, 4.4vw, 42px) / 1.15 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.greeting svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--mark);
+}
+
+/* ── Question box ────────────────────────────────────────────────────── */
+
+.composer {
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 0 var(--gutter) max(16px, env(safe-area-inset-bottom));
+}
+
+.composer-box {
+  display: grid;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background: var(--paper-raised);
+}
+
+.composer-box:focus-within {
+  border-color: var(--faded);
+}
+
+.composer textarea {
+  min-height: 68px;
+  max-height: 30vh;
+  padding: 16px 18px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content; /* grows with the question where supported */
+}
+
+.composer textarea::placeholder {
+  color: var(--faded);
+  opacity: 1;
+}
+
+.composer textarea:focus-visible {
+  outline: none; /* the box around it shows the focus */
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 36px;
+  height: 36px;
+  margin: 0 10px 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--paper);
+}
+
+.round:disabled {
+  background: var(--note);
+  color: var(--faded);
+}
+
+/* ── Trip ideas ──────────────────────────────────────────────────────── */
+
+.trips {
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 28px var(--gutter) 32px;
+}
+
+.trips-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.trips-head h2 {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--faded);
+}
+
+.trips-head .quiet {
+  margin-right: -10px; /* its text, not its padding, lines up with the cards */
+  font-size: 15px;
+}
+
+.trips ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper-raised);
+  text-align: left;
+}
+
+.trip:hover:not(:disabled) {
+  border-color: var(--faded);
+}
+
+.trip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--note);
+}
+
+.trip-text {
+  display: grid;
+  gap: 1px;
+  padding: 10px 12px 11px;
+}
+
+.trip-title,
+.trip-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.trip-place {
+  font-size: 13px;
+  color: var(--faded);
+}
+
+.trip-credit,
+.trips-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--faded);
+}
+
+.trip-credit {
+  padding: 6px 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-credit a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.trip-credit a:hover {
+  color: var(--ink);
+}
+
+.trips-note {
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+/* Phones: one trip per row, the photo beside its text */
+@media (max-width: 560px) {
+  .trips ul {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .trip {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .trip img {
+    height: 100%;
+    object-fit: cover;
+  }
+}

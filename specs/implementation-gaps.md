@@ -4,30 +4,27 @@ Places where the code does not yet do what a node says. Not canonical: see [READ
 
 ## Ingest consistency
 
-All rows are against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md). Runs for the same guide no longer overlap. A run that waits more than 15 seconds for another run's lock fails on the pool's statement timeout and is retried by SQS after 5 minutes, using up one of its 3 attempts.
+Against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md).
 
 | Date | Rule | Code today | Planned fix |
 |------|------|------------|-------------|
-| 2026-10-27 | Event Lifetime | `src/worker.ts` receives up to 5 messages and processes them one after another; their 5-minute visibility starts at receipt, so a slow batch (Voyage 429) lets later messages reappear for the other worker while still queued here | Receive 1 message at a time; extend visibility every 2 minutes while a run is going |
-| 2026-10-27 | Latest State Wins | A deletion event removes the guide without checking the docs store; a delete then re-upload delivered out of order removes a guide that exists | Before acting, check whether the guide exists in the docs store (HeadObject) and ingest or remove by that, ignoring the event kind |
-| 2026-10-27 | No Gaps | New passages are embedded before anything is deleted, and the image list and ingest record are written in one transaction; but deleting and adding passages happen outside that transaction, so a failure between them leaves the guide with no passages until a retry succeeds | Swap passages in the same transaction as the ingest record |
-
-Not chosen for now, revisit if workers grow past 2 or waiting on the lock slows ingest: an optimistic commit (write the ingest record only if its version is still the one the run started from), or an S3 → EventBridge → SQS FIFO queue grouped by guide key.
-
-## Guide images
-
-Against [Guide Images](features/guide-images.md).
-
-| Date | Rule | Code today |
-|------|------|------------|
-| 2026-10-27 | In a Guide | `scripts/s3-docs.sh upload` accepts `.md` only, so a missing image can be added on AWS only through `sync` (which uploads images first, then `.md`) |
+| 2026-10-27 | No Gaps | New passages are embedded before anything is deleted, and the image list and ingest record are written in one transaction; but deleting and adding passages happen outside that transaction, so a failure between them leaves the guide with no passages until the next successful run. The ingest record is cleared first, so that run never takes the guide for unchanged | Swap passages in the same transaction as the ingest record |
 
 ## Other
 
 | Date | Node | Code today |
 |------|------|------------|
 | 2026-10-27 | [User Memory](features/user-memory.md) — Remembering | Facts are read from the thread's first question, not its latest |
-| 2026-10-27 | [Travel Guide](concepts/travel-guide.md) — Identity | The worker keys passages by the full storage key (`docs/x.md`); `scripts/ingest.ts` keys them by file name and skips the version check, so a local load and an S3 ingest of the same guide make two guides. Citation parsing in the web app expects bare file names; not yet checked against S3-ingested data |
+
+## API on Lambda
+
+| Date | Node | Code today |
+|------|------|------------|
+| 2026-12-23 | [Answer Stream](features/answer-stream.md) — Delivery | Lambda does not tell the app that the client disconnected: the answer runs to its end, its model calls are paid for, and it appears in the thread when reopened. It can overlap the thread's next question, which another instance answers |
+| 2026-12-23 | [Question Answering](features/question-answering.md) — Request | The 100 requests per minute are counted in each running instance, not across all of them |
+| 2026-12-23 | [Site Available Without API](constraints/site-available-without-api.md) — connections only from the delivery network | The function URL accepts a connection from anyone; the app then refuses it with 403 unless it carries the secret the delivery network adds |
+| 2026-12-23 | [Site Available Without API](constraints/site-available-without-api.md) — 502 when the API is down | When every instance is busy, or the function is switched off, `/api` answers 429 |
+| 2026-12-23 | [Color Theme](features/color-theme.md) — the browser's own bars take the page's color | In the dark theme they take the landing page's dark on the chat page too, a slightly different shade |
 
 ## Open questions
 

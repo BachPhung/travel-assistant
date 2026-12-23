@@ -15,7 +15,7 @@ A guide can show photos; an answer drawn from it can show up to 2 of them, at th
 - An image is written as a markdown image on its own line, with a relative path to the original next to the guide and alt text.
 - An accepted, available image becomes a reference to its image id, on its own paragraph, followed by its alt text as a caption; the passage holding it can be found by that caption.
 - A rejected or missing image becomes its alt text alone; no path from the guide reaches the answer.
-- A guide remembers every image it references, found or not. Uploading a referenced image that was missing ingests every guide that references it again.
+- A guide remembers every image it references, found or not. Once a missing image is in the docs store, the next run ingests every guide that references it again.
 - Variants of an image already encoded at the current media version are not encoded again.
 
 ## In an Answer

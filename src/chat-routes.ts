@@ -10,7 +10,7 @@ import type { Document } from '@langchain/core/documents';
 import { z } from 'zod';
 import { buildGraph } from './graph.js';
 import { LangfuseClient } from '@langfuse/client';
-import { m } from './telemetry.js';
+import { flushTelemetry, m } from './telemetry.js';
 import { addUsage, startChatTrace } from './chat-trace.js';
 import { consumeDailyQuestion, secondsUntilUtcMidnight } from './quota.js';
 import { env } from './env.js';
@@ -77,6 +77,10 @@ async function recordThread(
   }
 }
 
+const flushAll = () => flushTelemetry(() => langfuse.flush());
+// onSend, not the handler's finally: a handler that called send() has already started the response
+const flushBeforeSend = { onSend: flushAll };
+
 export async function chatRoutes(app: FastifyInstance) {
   const { graph, close: closeGraph } = await buildGraph();
 
@@ -86,7 +90,7 @@ export async function chatRoutes(app: FastifyInstance) {
     await langfuse.flush(); // queued 👍/👎 scores
   });
 
-  app.post('/chat', async (req, res) => {
+  app.post('/chat', flushBeforeSend, async (req, res) => {
     const { message, threadId } = ChatBody.parse(req.body);
     const userId = req.userId;
 
@@ -143,7 +147,7 @@ export async function chatRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/feedback', async (req, reply) => {
+  app.post('/feedback', flushBeforeSend, async (req, reply) => {
     const { traceId, value, comment } = z
       .object({
         traceId: z.string(),
@@ -289,6 +293,7 @@ export async function chatRoutes(app: FastifyInstance) {
         send('error', { message: 'Something went wrong, please try again' });
       }
     } finally {
+      await flushAll();
       clearInterval(keepAlive);
       if (isOpen()) {
         res.raw.end();

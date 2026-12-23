@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import Fastify from 'fastify';
+import { ORIGIN_SECRET_HEADER } from '../origin-guard.ts';
 import { limitsPlugin } from '../rate-limits.ts';
 
 const LIMIT_PER_MINUTE = 100;
+const SECRET = 'a'.repeat(32);
 
-async function buildApp() {
+async function buildApp(originSecret?: string) {
   const app = Fastify();
   // Stands in for authPlugin, registered first as in server.ts
   app.addHook('preHandler', (req, res, done) => {
@@ -15,7 +17,7 @@ async function buildApp() {
     }
     done();
   });
-  await limitsPlugin(app);
+  await limitsPlugin(app, originSecret);
   app.get('/health', () => ({ ok: true }));
   app.get('/api/threads', () => []);
   return app;
@@ -67,5 +69,33 @@ await test('/health is never limited', async () => {
   }
   assert.equal((await app.inject(requestFrom('203.0.113.10'))).statusCode, 429);
   assert.equal((await app.inject(health)).statusCode, 200);
+  await app.close();
+});
+
+const viewer = (ip: string, claimed: string) =>
+  requestFrom('127.0.0.1', {
+    [ORIGIN_SECRET_HEADER]: SECRET,
+    'x-viewer-ip': ip,
+    'x-forwarded-for': claimed,
+  });
+
+await test('behind CloudFront, claiming another address does not reset the count', async () => {
+  const app = await buildApp(SECRET);
+  for (let i = 0; i < LIMIT_PER_MINUTE; i += 1) {
+    const res = await app.inject(viewer('203.0.113.11', `198.51.100.${i}`));
+    assert.equal(res.statusCode, 401);
+  }
+  assert.equal((await app.inject(viewer('203.0.113.11', '192.0.2.1'))).statusCode, 429);
+  assert.equal((await app.inject(viewer('203.0.113.12', '192.0.2.1'))).statusCode, 401);
+  await app.close();
+});
+
+await test('behind CloudFront, the addresses of one IPv6 network share a count', async () => {
+  const app = await buildApp(SECRET);
+  for (let i = 0; i < LIMIT_PER_MINUTE; i += 1) {
+    await app.inject(viewer(`2001:db8:1:1::${i.toString(16)}`, '192.0.2.1'));
+  }
+  assert.equal((await app.inject(viewer('2001:db8:1:1::ffff', '192.0.2.1'))).statusCode, 429);
+  assert.equal((await app.inject(viewer('2001:db8:1:2::1', '192.0.2.1'))).statusCode, 401);
   await app.close();
 });

@@ -1,6 +1,7 @@
 {
   "app": "npx tsx bin/app.ts",
   "context": {
-    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "siteCertificateArn": "arn:aws:acm:us-east-1:927161114049:certificate/a4e9bb46-2e2d-44aa-878f-5a1c1709f523"
   }
 }

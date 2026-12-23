@@ -3,7 +3,7 @@
 A markdown document describing one city; the guides are the only knowledge the assistant answers from.
 
 ## Identity
-- A guide is identified by its storage key, for example `docs/finland_tampere.md`. Two keys are two guides, even with the same content.
+- A guide is identified by its key, its path inside the docs store, for example `finland_tampere.md`. Two keys are two guides, even with the same content.
 - The file name has the form `<country>_<city>.md`, words in a name joined by `-` (`vietnam_ho-chi-minh-city.md`). It sets the guide's country and city.
 - The guide's title is its first `# ` heading; a guide without one is titled by its file name.
 
@@ -14,7 +14,7 @@ A markdown document describing one city; the guides are the only knowledge the a
 
 ## Version
 - A guide's version is the SHA-256 of its text, and, for a guide with images, of the media version and of each referenced image's key and content hash.
-- Two uploads with the same version are the same guide: the second changes nothing.
+- Ingesting the same version again changes nothing.
 
 ## Used By
 - [Chat View](../features/chat-view.md)
