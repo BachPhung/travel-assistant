@@ -25,7 +25,6 @@ Against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md
 | 2026-12-23 | [Site Available Without API](constraints/site-available-without-api.md) — connections only from the delivery network | The function URL accepts a connection from anyone; the app then refuses it with 403 unless it carries the secret the delivery network adds |
 | 2026-12-23 | [Site Available Without API](constraints/site-available-without-api.md) — 502 when the API is down | When every instance is busy, or the function is switched off, `/api` answers 429 |
 | 2026-12-23 | [Color Theme](features/color-theme.md) — the browser's own bars take the page's color | In the dark theme they take the landing page's dark on the chat page too, a slightly different shade |
-| 2026-12-23 | [Interface Language](features/interface-language.md) — progress and errors reported by the API | While an answer streams, the 6 progress labels and the 2 stream errors are shown in English: the API does not name them with a code yet |
 
 ## Open questions
 

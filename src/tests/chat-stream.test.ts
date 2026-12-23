@@ -53,7 +53,7 @@ const weatherCall = (round?: string, args = '') =>
     round,
   );
 
-const status = (label: string): StreamPart => ['status', { label }];
+const status = (code: string, label: string): StreamPart => ['status', { code, label }];
 const token = (text: string): StreamPart => ['token', { text }];
 const tokensOf = (events: StreamPart[]) => events.filter(([e]) => e === 'token');
 
@@ -90,11 +90,11 @@ await test('an answer streams progress, the images, the text, then the sources a
   ]);
 
   assert.deepEqual(await eventsOf(), [
-    status('Reading your question...'),
-    status('Searching the travel guides…'),
-    status('Picking the relevant passages…'),
+    status('reading_question', 'Reading your question...'),
+    status('searching_guides', 'Searching the travel guides…'),
+    status('picking_passages', 'Picking the relevant passages…'),
     ['images', { images: [photo] }],
-    status('Writing the answer…'),
+    status('writing_answer', 'Writing the answer…'),
     token('Hồ Gươm '),
     token('[vietnam_hanoi.md].'),
     ['done', { sources: ['vietnam_hanoi.md', 'vietnam_hue.md'], traceId: TRACE_ID }],
@@ -108,7 +108,7 @@ await test('when grading keeps no passage the label says no guide matches yet', 
   const events = await eventsOf();
   assert.deepEqual(events.slice(3), [
     ['images', { images: [] }],
-    status('No matching guides yet…'),
+    status('no_matching_guides', 'No matching guides yet…'),
     ['done', { sources: [], traceId: TRACE_ID }],
   ]);
 });
@@ -119,7 +119,7 @@ await test('when the images cannot be loaded the answer still streams, without i
   const events = await eventsOf();
   assert.deepEqual(events.slice(1), [
     ['images', { images: [] }],
-    status('Writing the answer…'),
+    status('writing_answer', 'Writing the answer…'),
     token('Hồ Gươm.'),
     ['done', { sources: ['vietnam_hanoi.md'], traceId: TRACE_ID }],
   ]);
@@ -148,7 +148,7 @@ await test('text written before a weather call is withdrawn, and the next reply 
   assert.deepEqual(events.slice(3), [
     token('Let me check '),
     ['reset', {}],
-    status('Checking the weather…'),
+    status('checking_weather', 'Checking the weather…'),
     token('Sunny, 24°C.'),
     ['done', { sources: ['vietnam_hanoi.md'], traceId: TRACE_ID }],
   ]);
@@ -157,7 +157,10 @@ await test('text written before a weather call is withdrawn, and the next reply 
 await test('a weather call before any text withdraws nothing', async () => {
   streaming([weatherCall('answer_round:0'), written('Sunny.', 'answer_round:1')]);
   const events = await eventsOf();
-  assert.deepEqual(events.slice(1, -1), [status('Checking the weather…'), token('Sunny.')]);
+  assert.deepEqual(events.slice(1, -1), [
+    status('checking_weather', 'Checking the weather…'),
+    token('Sunny.'),
+  ]);
 });
 
 await test('a timeout ends the stream with the timeout message instead of done', async () => {
@@ -166,7 +169,7 @@ await test('a timeout ends the stream with the timeout message instead of done',
   assertEndsWith(events, 'error');
   assert.deepEqual(events.at(-1), [
     'error',
-    { message: 'This is taking too long, please try again' },
+    { code: 'timeout', message: 'This is taking too long, please try again' },
   ]);
   assert.deepEqual(finishedStatuses(), ['timeout']);
 });
@@ -179,7 +182,7 @@ await test('an answer that runs past the time limit is stopped with the timeout 
   assertEndsWith(events, 'error');
   assert.deepEqual(events.at(-1), [
     'error',
-    { message: 'This is taking too long, please try again' },
+    { code: 'timeout', message: 'This is taking too long, please try again' },
   ]);
 });
 
@@ -192,7 +195,10 @@ await test('any other failure ends the stream with a generic message instead of 
   streaming([update('rewrite_query'), written('Hồ ')], new Error('secret connection string'));
   const events = await eventsOf();
   assertEndsWith(events, 'error');
-  assert.deepEqual(events.at(-1), ['error', { message: 'Something went wrong, please try again' }]);
+  assert.deepEqual(events.at(-1), [
+    'error',
+    { code: 'failed', message: 'Something went wrong, please try again' },
+  ]);
   assert.deepEqual(finishedStatuses(), ['error']);
 });
 
@@ -200,8 +206,8 @@ await test('a graph that fails to start still ends the stream with the generic m
   fakes.graph.stream.mock.mockImplementation(() => Promise.reject(new Error('boom')));
   const events = await eventsOf();
   assert.deepEqual(events, [
-    status('Reading your question...'),
-    ['error', { message: 'Something went wrong, please try again' }],
+    status('reading_question', 'Reading your question...'),
+    ['error', { code: 'failed', message: 'Something went wrong, please try again' }],
   ]);
 });
 
