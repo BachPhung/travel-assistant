@@ -11,6 +11,7 @@
     "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit",
     "test": "npm run test:api && npm run test:web",
     "test:api": "node --experimental-test-module-mocks --import tsx --test \"src/**/*.test.ts\"",
+    "test:db": "DATABASE_URL=${TEST_DATABASE_URL:-postgres://postgres:postgres@localhost:5430/travel_test} node --enable-source-maps --experimental-test-module-mocks --import tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='src/restaurants/**' --test-coverage-lines=80 \"src/**/*.dbtest.ts\" \"src/tests/restaurant-*.test.ts\"",
     "test:web": "TSX_TSCONFIG_PATH=web/tsconfig.app.json node --import tsx --test \"web/src/**/*.test.ts\"",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

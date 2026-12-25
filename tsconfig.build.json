@@ -7,5 +7,10 @@
     "rewriteRelativeImportExtensions": true
   },
   "include": ["src"],
-  "exclude": ["src/stream.ts", "src/**/*.test.ts"]
+  "exclude": [
+    "src/stream.ts",
+    "src/**/*.test.ts",
+    "src/**/*.dbtest.ts",
+    "src/tests/test-database.ts"
+  ]
 }

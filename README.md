@@ -223,6 +223,7 @@ Dockerfile      multi-stage production image for Lambda
 | `npm run dev` / `npm start` | API with / without watch |
 | `npm run build` | Compile to `dist/` for the production image |
 | `npm run typecheck` / `lint` / `format` | Quality checks |
+| `npm run test:db` | Tests against a real database. Needs the docker compose Postgres; creates `travel_test` itself |
 | `scripts/test-resilience.sh` | Starts throwaway servers to check timeout (504), model fallback, search outage, DB connections per process and graceful shutdown. Needs local Postgres and an access token (`ACCESS=…`); asks ~5 real questions |
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
 | `npm run infra:deploy` | Migrates the production database, deploys `TravelApi` and `TravelWeb`, removes unused images |
