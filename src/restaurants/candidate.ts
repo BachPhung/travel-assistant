@@ -87,7 +87,7 @@ export function websiteOf(hostname: string): string {
   return labels.slice(sharedEnding ? -3 : -2).join('.');
 }
 
-const isVideoHost = (hostname: string) =>
+export const isVideoHost = (hostname: string) =>
   VIDEO_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
 
 function isTracking(queryPair: string): boolean {
@@ -111,6 +111,11 @@ function normaliseUrl(text: string): URL | null {
     .filter((pair) => !isTracking(pair))
     .join('&');
   return url.href.length <= MAX_URL_LENGTH ? url : null;
+}
+
+/** The address as the catalog would store it: what two links to one page have in common */
+export function linkAddress(text: string): string | null {
+  return normaliseUrl(text)?.href ?? null;
 }
 
 // Counted as Postgres counts them: an emoji is one character, not two

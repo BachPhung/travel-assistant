@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { cleanText, matchKey, parseCandidates, websiteOf } from '../restaurants/candidate.ts';
+import {
+  cleanText,
+  isVideoHost,
+  linkAddress,
+  matchKey,
+  parseCandidates,
+  websiteOf,
+} from '../restaurants/candidate.ts';
 import { assertTestDatabaseUrl } from './test-database.ts';
 
 const TODAY = new Date('2026-12-25T23:30:00Z');
@@ -231,4 +238,19 @@ await test('only a database whose name ends in _test may be used', () => {
       (err: Error) => !err.message.includes('hunter2') && /_test/.test(err.message),
     );
   }
+});
+
+await test('a link address is compared as the catalog would store it', () => {
+  assert.equal(
+    linkAddress('https://VnExpress.net./quan?utm_source=a&id=7&fbclid=b#gia'),
+    'https://vnexpress.net/quan?id=7',
+  );
+  assert.equal(linkAddress('http://vnexpress.net/quan'), null);
+  assert.equal(linkAddress('not an address'), null);
+});
+
+await test('video hosts include their subdomains only', () => {
+  assert.equal(isVideoHost('youtu.be'), true);
+  assert.equal(isVideoHost('vt.tiktok.com'), true);
+  assert.equal(isVideoHost('notyoutube.com'), false);
 });

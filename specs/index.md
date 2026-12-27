@@ -24,6 +24,7 @@ How to read and change it: [README](README.md). Code that does not match yet: [I
 | [Interface Language](features/interface-language.md) | English or Vietnamese: the browser's language until the visitor chooses, then kept in that browser. |
 | [Landing Page](features/landing-page.md) | A carousel of the covered cities and Google sign-in for signed-out visitors. |
 | [Question Answering](features/question-answering.md) | Rewrite, retrieve, grade, retry once, then answer only from the guides with citations. |
+| [Restaurant Curation](features/restaurant-curation.md) | Candidates found by web search wait for an admin's decision; at most 8 searches a city run and 8 dollars a month. |
 | [Sign-In](features/sign-in.md) | Google sign-in with PKCE, 1-hour access tokens, and the API's token check. |
 | [Thread History](features/thread-history.md) | The 50 newest threads, grouped by day, reopened and continued. |
 | [User Memory](features/user-memory.md) | Lasting facts an account states, kept per topic and used in every answer. |

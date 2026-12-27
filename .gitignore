@@ -14,3 +14,6 @@ data/media/
 
 # Archify working folders (finished diagrams live in docs/architecture)
 .archify/
+
+# Restaurant search worker and probe: candidates, evidence texts and run logs (laptop only)
+data/restaurant-inbox/
