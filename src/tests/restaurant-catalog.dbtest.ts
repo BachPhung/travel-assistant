@@ -186,14 +186,15 @@ await test('a new link on a listed place is recorded once, on a pending place no
   await imported({ links: [article(URL_B)] });
 
   const { rows } = await pool.query(
-    'SELECT item_type, item_id, action, reason, decided_by FROM moderation_decisions',
+    'SELECT restaurant_id, city, action, reason, detail, decided_by FROM moderation_decisions',
   );
   assert.deepEqual(rows, [
     {
-      item_type: 'restaurant',
-      item_id: String(entry.id),
+      restaurant_id: entry.id,
+      city: null,
       action: 'add_link',
-      reason: URL_B,
+      reason: null,
+      detail: URL_B,
       decided_by: ADMIN,
     },
   ]);
@@ -250,6 +251,103 @@ await test('the database itself refuses what the rules forbid', async () => {
     pool.query(`UPDATE restaurants SET status = 'rejected', status_reason = 'closed'`),
     /restaurants_reason_fits_status/,
   );
+});
+
+const decide = (columns: string, values: string, params: readonly unknown[] = []) =>
+  pool.query(`INSERT INTO moderation_decisions (${columns}) VALUES (${values})`, [...params]);
+
+await test('a decision is about one restaurant or one city that exists', async () => {
+  const [entry] = await imported({});
+  assert.ok(entry);
+  const about = 'action, decided_by';
+  const who = `'unlist', 'cli:tester'`;
+
+  await decide(`restaurant_id, ${about}`, `$1, ${who}`, [entry.id]);
+  await decide(`city, ${about}`, `'vietnam_hanoi', ${who}`);
+  assert.equal((await rowCounts())?.decisions, 2);
+
+  await assert.rejects(
+    decide(`restaurant_id, ${about}`, `999, ${who}`),
+    /moderation_decisions_restaurant_id_fkey/,
+  );
+  await assert.rejects(
+    decide(`city, ${about}`, `'vietnam_hue', ${who}`),
+    /moderation_decisions_city_fkey/,
+  );
+  await assert.rejects(decide(about, who), /moderation_decisions_one_item/);
+  await assert.rejects(
+    decide(`restaurant_id, city, ${about}`, `$1, 'vietnam_hanoi', ${who}`, [entry.id]),
+    /moderation_decisions_one_item/,
+  );
+});
+
+await test('a decision holds codes, and its free text sits apart', async () => {
+  const [entry] = await imported({});
+  assert.ok(entry);
+  const insert = (action: string, reason: string | null, decidedBy: string) =>
+    decide('restaurant_id, action, reason, decided_by', '$1, $2, $3, $4', [
+      entry.id,
+      action,
+      reason,
+      decidedBy,
+    ]);
+
+  await insert('unlist', 'poor_reviews', ADMIN);
+  await insert('a'.repeat(40), 'b'.repeat(40), ADMIN);
+  await assert.rejects(insert('a'.repeat(41), null, ADMIN), /moderation_decisions_action_check/);
+  await assert.rejects(
+    insert('unlist', 'b'.repeat(41), ADMIN),
+    /moderation_decisions_reason_check/,
+  );
+  await assert.rejects(insert('', null, ADMIN), /moderation_decisions_action_check/);
+  await assert.rejects(insert('Add link', null, ADMIN), /moderation_decisions_action_check/);
+  await assert.rejects(insert('add_link', URL_A, ADMIN), /moderation_decisions_reason_check/);
+  await assert.rejects(insert('add_link', '', ADMIN), /moderation_decisions_reason_check/);
+  await assert.rejects(insert('unlist', 'closed', ''), /moderation_decisions_decided_by_check/);
+  const withDetail = (detail: string) =>
+    decide('restaurant_id, action, detail, decided_by', `$1, 'add_link', $2, 'x'`, [
+      entry.id,
+      detail,
+    ]);
+  await withDetail('a'.repeat(500));
+  await assert.rejects(withDetail('a'.repeat(501)), /moderation_decisions_detail_check/);
+});
+
+await test('a place and a link always say who brought them in', async () => {
+  const [valid] = candidates({ links: [article(URL_A)] });
+  assert.ok(valid);
+  await assert.rejects(importCandidates([valid], ''), /restaurants_proposed_by_check/);
+  assert.deepEqual(await rowCounts(), { places: 0, links: 0, decisions: 0 });
+
+  const [entry] = await imported({});
+  assert.ok(entry);
+  await assert.rejects(
+    pool.query(
+      `INSERT INTO restaurant_links (restaurant_id, kind, url, site, added_by)
+       VALUES ($1, 'article', $2, 'vnexpress.net', '')`,
+      [entry.id, URL_A],
+    ),
+    /restaurant_links_added_by_check/,
+  );
+});
+
+await test('renaming a city key carries its restaurants and decisions along', async () => {
+  const [entry] = await imported({ city: 'vietnam_da-nang' });
+  assert.ok(entry);
+  await decide('city, action, decided_by', `'vietnam_da-nang', 'enable_city', 'cli:tester'`);
+  const rename = (from: string, to: string) =>
+    pool.query('UPDATE restaurant_cities SET city = $2 WHERE city = $1', [from, to]);
+
+  await rename('vietnam_da-nang', 'vietnam_danang');
+  try {
+    const [restaurant] = await listRestaurants({});
+    assert.equal(restaurant?.city, 'vietnam_danang');
+    const { rows } = await pool.query('SELECT city FROM moderation_decisions');
+    assert.deepEqual(rows, [{ city: 'vietnam_danang' }]);
+  } finally {
+    // resetCatalog keeps the cities, so the seeded key has to come back for the other tests
+    await rename('vietnam_danang', 'vietnam_da-nang');
+  }
 });
 
 // Not an after() hook: between two top-level tests the runner may already run it

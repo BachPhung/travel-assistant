@@ -26,3 +26,10 @@ A place to eat in one city, kept in the restaurant catalog, apart from the trave
 - A link's website is the last two parts of its host name, or the last three when the last part has two letters and the part before it is `com`, `net`, `org`, `edu`, `gov`, `co`, `ac`, `info` or `biz` (`tuoitre.com.vn`). `dulich.vnexpress.net` and `vnexpress.net` are one website.
 - A link may carry its publication date, not before 1900-01-01 and never later than tomorrow's date in UTC. When a restaurant receives an address it already holds, the earlier of the two dates is kept.
 - A link that a `listed` restaurant did not hold yet is recorded when it is added: who added it, when, and its address.
+
+## Records
+- A restaurant keeps who proposed it, and a link who added it. Neither is empty.
+- A recorded decision is about exactly one restaurant or exactly one catalog city, and the catalog holds that restaurant or city.
+- A recorded decision keeps who decided (never empty), when, and its action as a code: 1–40 characters, each a lower-case letter `a`–`z` or `_`, for example `add_link`.
+- A decision's reason, when it has one, is such a code too. Any other text of a decision, such as the address of an added link, is kept apart from the reason and is at most 500 characters.
+- A catalog city whose key changes keeps its restaurants and its recorded decisions.

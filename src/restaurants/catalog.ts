@@ -98,11 +98,16 @@ async function upsertLink(
 }
 
 // A new link changes what users see of a listed place without an approval, so it is on record
-async function recordAddedLink(client: PoolClient, id: number, url: string, decidedBy: string) {
+async function recordAddedLink(
+  client: PoolClient,
+  restaurantId: number,
+  url: string,
+  decidedBy: string,
+) {
   await client.query(
-    `INSERT INTO moderation_decisions (item_type, item_id, action, reason, decided_by)
-     VALUES ('restaurant', $1, 'add_link', $2, $3)`,
-    [String(id), url, decidedBy],
+    `INSERT INTO moderation_decisions (restaurant_id, action, detail, decided_by)
+     VALUES ($1, 'add_link', $2, $3)`,
+    [restaurantId, url, decidedBy],
   );
 }
 
