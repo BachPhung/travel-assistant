@@ -16,7 +16,8 @@ INSERT INTO public.restaurant_cities (city, name_en, name_vi) VALUES
 
 CREATE TABLE public.restaurants (
   id            integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, -- markers: [restaurant:12]
-  city          text NOT NULL REFERENCES public.restaurant_cities (city),
+  -- ON UPDATE CASCADE: correcting a city key is one statement, not a rewrite by hand
+  city          text NOT NULL REFERENCES public.restaurant_cities (city) ON UPDATE CASCADE,
   name          text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
   address       text NOT NULL CHECK (char_length(address) BETWEEN 1 AND 300),
   -- name and address as src/restaurants/candidate.ts normalises them: what makes two entries one place
@@ -29,7 +30,8 @@ CREATE TABLE public.restaurants (
   status        text NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'listed', 'rejected', 'unlisted')),
   status_reason text,
-  proposed_by   text NOT NULL,
+  -- an account id, or cli:<machine> for the laptop command; no users table to point at
+  proposed_by   text NOT NULL CHECK (proposed_by <> ''),
   proposed_at   timestamptz NOT NULL DEFAULT now(),
   checked_at    timestamptz,                         -- last time an admin confirmed it is open
   kept_at       timestamptz,                         -- last "keep listed" or "relist" decision
@@ -52,20 +54,24 @@ CREATE TABLE public.restaurant_links (
   url           text NOT NULL CHECK (url ~ '^https://' AND char_length(url) <= 500),
   site          text NOT NULL CHECK (site <> ''),    -- vnexpress.net: one website counts once
   published_on  date,                                -- no date: the link never counts as recent
-  added_by      text NOT NULL,
+  added_by      text NOT NULL CHECK (added_by <> ''),
   added_at      timestamptz NOT NULL DEFAULT now(),
   UNIQUE (restaurant_id, url)
 );
 
--- Append-only record of who decided what. No foreign key: a row outlives the item it is about.
+-- Append-only record of who decided what. Each row is about exactly one item that exists:
+-- one restaurant or one city today; a later item type adds its own nullable column here.
 CREATE TABLE public.moderation_decisions (
-  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  item_type  text NOT NULL,                          -- 'restaurant' today
-  item_id    text NOT NULL,
-  action     text NOT NULL,
-  reason     text,
-  decided_by text NOT NULL,
-  decided_at timestamptz NOT NULL DEFAULT now()
+  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  restaurant_id integer REFERENCES public.restaurants (id),
+  city          text REFERENCES public.restaurant_cities (city) ON UPDATE CASCADE,
+  action        text NOT NULL CHECK (action ~ '^[a-z_]{1,40}$'),     -- add_link, unlist, ...
+  reason        text CHECK (reason ~ '^[a-z_]{1,40}$'),              -- a code such as closed
+  detail        text CHECK (char_length(detail) <= 500),             -- e.g. the added address
+  decided_by    text NOT NULL CHECK (decided_by <> ''),
+  decided_at    timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT moderation_decisions_one_item CHECK (num_nonnulls(restaurant_id, city) = 1)
 );
 
-CREATE INDEX moderation_decisions_item ON public.moderation_decisions (item_type, item_id);
+-- The history of one restaurant; city decisions are too few to need an index
+CREATE INDEX moderation_decisions_restaurant ON public.moderation_decisions (restaurant_id);
