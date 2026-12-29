@@ -9,6 +9,7 @@ How to read and change it: [README](README.md). Code that does not match yet: [I
 | [Conversation Thread](concepts/conversation-thread.md) | One conversation of an account, identified per account by a client-chosen id; titled by its first question. |
 | [Daily Question Quota](concepts/daily-question-quota.md) | 20 questions per account and 100 in total per UTC day, counted atomically on acceptance. |
 | [Guide Image](concepts/guide-image.md) | A photo identified by its content hash, served as immutable WebP variants at 480 and 1200 pixels. |
+| [Restaurant](concepts/restaurant.md) | A place to eat in one catalog city, identified by city, name and address; holds article and video links. |
 | [Travel Guide](concepts/travel-guide.md) | A markdown document for one city, identified by its path in the docs store, searched in 800-character passages. |
 
 ## Features
