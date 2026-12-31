@@ -13,4 +13,4 @@ The Cognito client only accepts `http://localhost:5173/` as a redirect URL local
 server runs with `strictPort`.
 
 Pushing a change under `web/` to `main` publishes it to https://bachphung.dev through the **Web**
-workflow; see [Web app publishing](../README.md#web-app-publishing).
+workflow; see [Web app publishing](../docs/deployment.md#web-app-publishing).

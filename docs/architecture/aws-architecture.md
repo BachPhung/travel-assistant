@@ -46,7 +46,7 @@ Infrastructure code, all in `eu-north-1` except the certificate:
 - `npm run infra:deploy`: checks that the stacks build, reads `DATABASE_URL` from SSM and migrates Neon, then builds the image, deploys `TravelApi` and `TravelWeb`, and removes images no stack uses.
 - `npm run ingest:prod`: brings Neon and the media bucket in line with `data/docs`; unchanged guides are skipped, removed ones are deleted.
 - `npm run web:deploy`: builds `web/`, uploads it and refreshes `index.html`. The GitHub workflow `web.yml` does the same on a push to `main` that changes `web/`, once the repository variable `AWS_WEB_PUBLISHER_ROLE` is set. It signs in through GitHub OIDC with a role that only a run on `main` of this repository can take.
-- **Once, by hand** (the README's "First deployment"): the Google OAuth client in Secrets Manager, the `TravelAuth` stack, the certificate in `us-east-1`, and the API's secrets and the origin secret in SSM Parameter Store.
+- **Once, by hand** (see [First deployment](../deployment.md#first-deployment)): the Google OAuth client in Secrets Manager, the `TravelAuth` stack, the certificate in `us-east-1`, and the API's secrets and the origin secret in SSM Parameter Store.
 
 ## Services
 
