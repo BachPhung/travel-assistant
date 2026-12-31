@@ -2,7 +2,8 @@
 
 A retrieval-augmented (RAG) travel assistant. Ask about a city ("What's special about saunas in Tampere?") and it answers from a curated set of travel guides, in your language, with sources — and remembers the conversation and facts about you across chats.
 
-- **Agent:** a LangGraph state machine that rewrites the question, searches pgvector, grades the results and retries with broader terms before it answers.
+- **Agent:** a LangGraph state machine that rewrites the question, searches pgvector, grades the results and retries with broader terms before it answers. The answer can include photos from the guides and live weather.
+- **Web app:** a React chat client in `web/`, in English or Vietnamese, that streams the answer as it is written.
 - **Ingest:** one command brings the database in line with the markdown guides in `data/docs`, skipping unchanged ones by content hash.
 - **Observability:** every answer is a Langfuse trace; latency, tokens and feedback are OpenTelemetry metrics in Prometheus / Grafana.
 - **Sign-in and limits:** Google sign-in through Amazon Cognito; every route except `/health` needs a Cognito access token, and each user gets a daily question quota.
@@ -11,23 +12,28 @@ A retrieval-augmented (RAG) travel assistant. Ask about a city ("What's special 
 ## Architecture
 
 ```
-Client ──► Fastify API ──► LangGraph agent ─────────────► Anthropic (Haiku 5.5)
-             │  /chat         rewrite_query → retrieve → grade ─┐   Voyage (embeddings)
-             │  /chat/stream       ▲                            │
-             │  /feedback          └── nothing relevant, retry ─┘
-             │  /thread/:id   generate → remember
-             ▼                        │
-      Langfuse traces          PostgreSQL + pgvector
-      OTel metrics ──► Collector ──► Prometheus ──► Grafana
-                                      ▲
-data/docs/*.md ──► scripts/ingest.ts ─┘  split, embed, upsert
+Browser (web/) ──► Fastify API ──► LangGraph agent ───────────────► Anthropic (Haiku 5.5)
+                     │  /api/chat          rewrite_query → retrieve → grade ─┐   Voyage (embeddings)
+                     │  /api/chat/stream        ▲                            │   Open-Meteo (weather)
+                     │  /api/feedback           └── nothing relevant, retry ─┘
+                     │  /api/threads       generate → remember
+                     ▼                              │
+              Langfuse traces                PostgreSQL + pgvector
+              OTel metrics ──► Collector ──► Prometheus ──► Grafana
+                                                    ▲
+data/docs/*.md ──► scripts/ingest.ts ───────────────┘  split, embed, upsert; resize the photos
 ```
+
+This is the local setup. In production the same server runs on AWS Lambda behind CloudFront: see [Deploy to AWS](#deploy-to-aws).
 
 | Piece | What it does | Code |
 |---|---|---|
 | Agent | 5 nodes: `rewrite_query` (Haiku) → `retrieve` (pgvector top 6, ≥ 0.6 similarity) → `grade` (Haiku) → `generate` (Haiku) → `remember` (Haiku). Loops back to `rewrite_query` once when grading leaves nothing | `src/graph.ts` |
 | Memory | Checkpointer = full conversation per `thread_id`; store = long-term facts per `user_id` (e.g. diet), shared across threads | `src/graph.ts` |
-| API | Zod-validated routes, SSE streaming with sentence buffering, cancellation on disconnect, trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
+| Web app | React 19 + Vite. Signs in with Cognito (authorization code + PKCE), reads the answer stream, keeps the list of conversations, and words progress and errors in English or Vietnamese | `web/src/` |
+| API | Zod-validated routes under `/api`, an SSE answer stream with named events, a trace id for feedback | `src/chat-routes.ts`, `src/server.ts` |
+| Weather | The answer model may call Open-Meteo for a forecast or the usual climate, at most 3 rounds of calls per answer | `src/answer-with-tools.ts`, `src/tools/weather.ts` |
+| Photos | Ingest resizes the guides' photos to WebP; an answer may place up to 2 photos from the passages it read | `src/images.ts`, `src/media.ts`, `src/answer-images.ts` |
 | Auth | Verifies Cognito access tokens (issuer, RS256, `token_use`, `client_id`); `userId` is the token's `sub`, and threads are keyed per user | `src/auth.ts` |
 | Limits | Daily question quota per user and in total (`usage_daily`, checked and counted in one statement); per-IP rate limit before auth | `src/quota.ts`, `src/rate-limits.ts` |
 | Resilience | Timeouts on every model, embedding and DB call plus a whole-request bound; Haiku 4.5 fallback for every model step; answers "search unavailable" instead of failing when retrieval errors; one shared DB pool per process | `src/llm.ts`, `src/db.ts`, `src/graph.ts` |
@@ -36,6 +42,7 @@ data/docs/*.md ──► scripts/ingest.ts ─┘  split, embed, upsert
 | Lambda | Loads the secrets from SSM Parameter Store, then starts the same server; requests that did not come through CloudFront get 403 | `src/lambda.ts`, `src/lambda-boot.ts`, `src/origin-guard.ts` |
 | Migrations | db-migrate SQL migrations, applied at startup locally and by `infra:deploy` in production, behind a Postgres advisory lock | `src/migrate.ts`, `migrations/` |
 | Telemetry | Langfuse span processor + OTLP metrics; per-request helper shared by both chat routes | `src/telemetry.ts`, `src/chat-trace.ts` |
+| Restaurant catalog | Tables and an import for restaurants per city. Not used by the app yet | `src/restaurants/`, `specs/concepts/restaurant.md` |
 | Infra | CDK stacks (`TravelAuth`, `TravelApi`, `TravelWeb`) and the deploy script | `infra/`, `scripts/infra.sh` |
 
 ## Run locally
@@ -49,38 +56,29 @@ npm install
 npm run migrate:up              # creates ingest_log (the app also migrates on startup)
 npx tsx scripts/ingest.ts       # loads data/docs into pgvector and the photos into data/media
 npm run dev                     # API on http://localhost:3000
+(cd web && npm install && npm run dev)   # in a second terminal: web app on http://localhost:5173
 ```
 
-Try it. Until there is a frontend, get an access token by hand (it is valid for 1 hour):
+Open http://localhost:5173 and sign in with Google. The web app's dev server sends `/api` to the API on port 3000 and serves the locally ingested photos under `/media`. Its port is fixed: Cognito only accepts `http://localhost:5173/` as the local address to return to.
 
-1. Open the sign-in URL and sign in with Google. The browser then lands on `http://localhost:8765/callback?code=…`, which fails to load; that is expected. Copy the `code` value (valid for 5 minutes, single use).
+To call the API without the web app, use the access token of a signed-in browser tab (valid for 1 hour). In the tab's developer tools, open the session storage of `http://localhost:5173`, find the entry whose key starts with `oidc.user:` and copy its `access_token`:
 
-   ```
-   https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com/oauth2/authorize?response_type=code&client_id=7nttlpdaa77l4igr870b8ue4c4&redirect_uri=http://localhost:8765/callback&scope=openid+email&identity_provider=Google
-   ```
+```bash
+ACCESS='<paste>'
 
-2. Exchange it for tokens and call the API:
+curl -s -X POST localhost:3000/api/chat -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' \
+  -d '{"threadId":"t1","message":"What is special about saunas in Tampere?"}'
 
-   ```bash
-   CODE='<paste>'
-   ACCESS=$(curl -s -X POST https://travel-assistant-bachphung.auth.eu-north-1.amazoncognito.com/oauth2/token \
-     -H 'Content-Type: application/x-www-form-urlencoded' \
-     -d grant_type=authorization_code -d client_id=7nttlpdaa77l4igr870b8ue4c4 \
-     -d "code=$CODE" -d redirect_uri=http://localhost:8765/callback \
-     | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
-
-   curl -s -X POST localhost:3000/chat -H "Authorization: Bearer $ACCESS" \
-     -H 'Content-Type: application/json' \
-     -d '{"threadId":"t1","message":"What is special about saunas in Tampere?"}'
-
-   curl -N -X POST localhost:3000/chat/stream -H "Authorization: Bearer $ACCESS" \
-     -H 'Content-Type: application/json' -d '{"threadId":"t1","message":"Plan 2 days there"}'
-   ```
+curl -N -X POST localhost:3000/api/chat/stream -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' -d '{"threadId":"t1","message":"Plan 2 days there"}'
+```
 
 Use the access token, not the ID token: the API rejects ID tokens.
 
 | Local service | URL |
 |---|---|
+| Web app | http://localhost:5173 |
 | API | http://localhost:3000 |
 | Grafana (admin / admin, Prometheus data source provisioned) | http://localhost:3002 (override with `GRAFANA_PORT`) |
 | Prometheus | http://localhost:9090 |
@@ -88,15 +86,29 @@ Use the access token, not the ID token: the API rejects ID tokens.
 
 ## API
 
-Every route except `/health` needs `Authorization: Bearer <Cognito access token>`; the user is the token's `sub`, so the body has no user id. Errors: `401` (missing or invalid token), `400` (validation), `429` (rate limit, or the daily quota with `Retry-After` until 00:00 UTC and `error: "user_limit"` or `"global_limit"`).
+Every route except `/health` is under `/api` and needs `Authorization: Bearer <Cognito access token>`; the user is the token's `sub`, so the body has no user id. Errors: `401` (missing or invalid token), `400` (validation), `403` (in production, a request that did not come through CloudFront), `429` (rate limit, or the daily quota with `Retry-After` until 00:00 UTC and `error: "user_limit"` or `"global_limit"`).
 
 | Method | Route | Body / params | Returns |
 |---|---|---|---|
 | `GET` | `/health` | — | `{"status":"ok"}` after `SELECT 1` |
-| `POST` | `/chat` | `{ threadId, message }` (message ≤ 2000 chars); counts one question | `{ answer, sources, traceId }` |
-| `POST` | `/chat/stream` | same as `/chat` | SSE: `data: {"text": "<sentence>"}` …, `event: meta` with `traceId`, `data: [DONE]`; `event: error` on failure |
-| `POST` | `/feedback` | `{ traceId, value: 0 \| 1, comment? }` | `204`; scores the Langfuse trace |
-| `GET` | `/thread/:threadId` | — | `[{ role, text }]` history of the caller's own thread |
+| `POST` | `/api/chat` | `{ threadId, message }` (message ≤ 2000 chars); counts one question | `{ answer, sources, traceId }`; `504` with `error: "timeout"` over the time limit |
+| `POST` | `/api/chat/stream` | same as `/api/chat` | An SSE stream: see the events below |
+| `POST` | `/api/feedback` | `{ traceId, value: 0 \| 1, comment? }` | `204`; scores the Langfuse trace |
+| `GET` | `/api/threads` | — | `[{ threadId, title, updatedAt }]`: the caller's 50 most recent conversations |
+| `GET` | `/api/threads/:threadId` | — | `[{ role, text }]`, with `images` on an answer: the history of the caller's own thread |
+
+Events of `/api/chat/stream`, each sent as `event: <name>` with JSON in `data:`:
+
+| Event | Data | Meaning |
+|---|---|---|
+| `status` | `{ code, label }` | What the API is doing, e.g. `searching_guides`. A client words `code` in its own language; `label` is the English text |
+| `images` | `{ images }` | The photos the answer may place; it uses at most 2 of them |
+| `token` | `{ text }` | The next piece of the answer |
+| `reset` | `{}` | Drop the text received so far: the model went on to look something up, and the answer starts after it |
+| `done` | `{ sources, traceId }` | The answer is complete |
+| `error` | `{ code, message }` | `timeout` or `failed`; the stream ends |
+
+A comment line (`: ping`) is sent every 15 seconds to keep the connection open.
 
 ## Environment variables
 
@@ -146,13 +158,17 @@ Outside AWS: Neon (PostgreSQL + pgvector), Langfuse Cloud, Grafana Cloud, and Na
 
 ![AWS architecture: browser, CloudFront, Lambda, Neon and the services they use](docs/architecture/aws-architecture.drawio.png)
 
-The flows, services and design decisions are in [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md).
+What each command changes, and what is set up once by hand:
+
+![Deploy and ingest: what infra:deploy, ingest:prod and web:deploy change, and the one-time setup](docs/architecture/aws-architecture-deploy.drawio.png)
+
+Both pictures are pages of [`aws-architecture.drawio`](docs/architecture/aws-architecture.drawio). The flows, services and design decisions are in [docs/architecture/aws-architecture.md](docs/architecture/aws-architecture.md).
 
 ### A chat request, end to end
 
-![Chat request sequence: browser, CloudFront, API, PostgreSQL, Voyage, Anthropic, Open-Meteo](docs/architecture/web-request.svg)
+![Chat request sequence: browser, CloudFront, Lambda function URL, API, PostgreSQL on Neon, Voyage, Anthropic, Open-Meteo](docs/architecture/web-request.svg)
 
-This diagram still names the previous hosts (ALB, Fargate, RDS): read them as the function URL, Lambda and Neon. What happens to one question on `POST /api/chat/stream`: rate limit and Cognito token check, daily quota, the LangGraph search-and-grade loop, the streamed answer (with weather tools when needed) and the memories saved afterwards. The interactive version, with links from each participant to its source lines, is [`web-request.html`](docs/architecture/web-request.html) (open it locally); its source is [`web-request.archify.json`](docs/architecture/web-request.archify.json), rendered with [Archify](https://github.com/tt-a1i/archify).
+What happens to one question on `POST /api/chat/stream`: the check of CloudFront's secret header, the rate limit and the Cognito token check, the daily quota, the LangGraph search-and-grade loop, the streamed answer (with weather tools when needed) and the memories saved afterwards. The interactive version, with links from each participant to its source lines, is [`web-request.html`](docs/architecture/web-request.html) (open it locally); its source is [`web-request.archify.json`](docs/architecture/web-request.archify.json), rendered with [Archify](https://github.com/tt-a1i/archify).
 
 ### First deployment
 
@@ -184,6 +200,14 @@ This diagram still names the previous hosts (ALB, Fargate, RDS): read them as th
      --query "Stacks[0].Outputs[?OutputKey=='PublisherRoleArn'].OutputValue | [0]" --output text)"
    ```
 
+### Checks on every pull request
+
+The **CI** workflow (`.github/workflows/ci.yml`) runs on pull requests against `main` and on pushes to `main`. It deploys nothing.
+
+- **check:** typecheck, lint and the API tests, then the typecheck and tests of the CDK app.
+- **db-tests:** `npm run test:db` against a Postgres started for the run.
+- **eval:** ingests `data/docs` into a fresh database and runs the retrieval evaluation, which fails below 95% hit@5. It needs the repository secret `VOYAGE_API_KEY`.
+
 ### Web app publishing
 
 The **Web** workflow (`.github/workflows/web.yml`) runs only when something under `web/` changes:
@@ -205,13 +229,15 @@ CI publishes files only. Changes to the `TravelWeb` stack itself (CSP, cache beh
 ## Project layout
 
 ```
-src/            API, agent, ingest, telemetry
+src/            API, agent, ingest, telemetry; tests in src/tests/
+web/            the React web app, with its own package.json
 migrations/     db-migrate SQL migrations
-data/docs/      travel guides (the knowledge base)
+data/docs/      travel guides (the knowledge base) and their photos
+data/eval/      questions for the retrieval evaluation
 infra/          CDK app (lib/stacks.ts wires the stacks) and its tests
-scripts/        infra.sh (deploy, production ingest), publish-web.sh (web upload), ingest.ts, migrate.ts
-observability/  OTel Collector, Prometheus and Grafana provisioning
-docs/           architecture diagram (draw.io + PNG) and its guide
+scripts/        infra.sh (deploy, production ingest), publish-web.sh (web upload), ingest.ts, migrate.ts, eval-retrieval.ts
+observability/  OTel Collector, Prometheus and Grafana provisioning for local runs
+docs/           architecture diagrams (draw.io + PNG, request sequence) and their guide
 specs/          behavior specs: what the app must do (start at specs/index.md)
 Dockerfile      multi-stage production image for Lambda
 ```
@@ -223,6 +249,8 @@ Dockerfile      multi-stage production image for Lambda
 | `npm run dev` / `npm start` | API with / without watch |
 | `npm run build` | Compile to `dist/` for the production image |
 | `npm run typecheck` / `lint` / `format` | Quality checks |
+| `npm test` | `test:api` (the API's tests, no database needed) and `test:web` (the web app's) |
+| `npm run eval` | Retrieval evaluation on `data/eval/retrieval.jsonl`: fails below 95% hit@5. Needs an ingested database and `VOYAGE_API_KEY` |
 | `npm run test:db` | Tests against a real database. Needs the docker compose Postgres; creates `travel_test` itself |
 | `scripts/test-resilience.sh` | Starts throwaway servers to check timeout (504), model fallback, search outage, DB connections per process and graceful shutdown. Needs local Postgres and an access token (`ACCESS=…`); asks ~5 real questions |
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
@@ -237,6 +265,6 @@ Dockerfile      multi-stage production image for Lambda
 - No tool yet to export or delete one user's data (threads, memory, Langfuse traces); requests are handled by hand.
 - An upstream Voyage 429 makes retrieval fail, so the answer says search is unavailable; a 429 from both Claude models surfaces as a 500.
 - If the answer model fails mid-stream, the fallback's answer follows the partial one on `/chat/stream`.
-- No unit tests or retrieval evaluation set yet; `scripts/test-resilience.sh` is the only automated check.
+- No end-to-end test drives the web app in a browser, and `scripts/test-resilience.sh` is run by hand, not in CI.
 - `MIN_SCORE = 0.6` and `k = 6` are untuned defaults.
 - The guides in `data/docs` are mock content for development; prices and schedules are illustrative.
