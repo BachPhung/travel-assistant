@@ -3,13 +3,13 @@
  "diagram_type": "sequence",
  "meta": {
   "title": "Chat request: POST /api/chat/stream",
-  "output": ".archify/sequence-web-request-20261029-071253/web-request.html",
+  "output": "docs/architecture/web-request.html",
   "locale": "en",
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/BachPhung/travel-assistant.git",
    "provider": "github",
-   "revision": "8bce01fceb5f4550ffb046807a7c1e0f832a7b2b"
+   "revision": "ebdee28647109b2d6d4c98a9ea86e5a61eef1edf"
   },
   "legend": {
    "entries": {
@@ -29,13 +29,14 @@
     {
      "path": "web/src/api.ts",
      "line": 51,
-     "end_line": 64,
+     "end_line": 65,
      "label": "fetch + Bearer"
     },
     {
      "path": "web/src/api.ts",
-     "line": 75,
-     "end_line": 80
+     "line": 67,
+     "end_line": 88,
+     "label": "read the stream"
     }
    ]
   },
@@ -47,22 +48,29 @@
    "sources": [
     {
      "path": "infra/lib/web-stack.ts",
-     "line": 140,
-     "end_line": 153,
+     "line": 133,
+     "end_line": 157,
      "label": "/api/* behavior"
     }
    ]
   },
   {
-   "id": "alb",
+   "id": "fnurl",
    "type": "cloud",
-   "label": "ALB",
-   "sublabel": "origin.bachphung.dev",
+   "label": "Function URL",
+   "sublabel": "Lambda Web Adapter",
    "sources": [
     {
-     "path": "infra/lib/travel-stack.ts",
-     "line": 155,
-     "end_line": 187
+     "path": "infra/lib/api-stack.ts",
+     "line": 68,
+     "end_line": 72,
+     "label": "streaming function URL"
+    },
+    {
+     "path": "Dockerfile",
+     "line": 14,
+     "end_line": 16,
+     "label": "Web Adapter"
     }
    ]
   },
@@ -70,13 +78,13 @@
    "id": "api",
    "type": "backend",
    "label": "API (Fastify)",
-   "sublabel": "Fargate task",
+   "sublabel": "Lambda container",
    "sources": [
     {
      "path": "src/server.ts",
-     "line": 39,
-     "end_line": 43,
-     "label": "plugins order"
+     "line": 42,
+     "end_line": 45,
+     "label": "origin secret, auth, limits"
     },
     {
      "path": "src/auth.ts",
@@ -86,17 +94,17 @@
     },
     {
      "path": "src/chat-routes.ts",
-     "line": 160,
-     "end_line": 297,
+     "line": 154,
+     "end_line": 282,
      "label": "/chat/stream"
     }
    ]
   },
   {
-   "id": "rds",
+   "id": "db",
    "type": "database",
    "label": "PostgreSQL",
-   "sublabel": "RDS + pgvector",
+   "sublabel": "Neon + pgvector",
    "sources": [
     {
      "path": "src/quota.ts",
@@ -106,8 +114,8 @@
     },
     {
      "path": "src/graph.ts",
-     "line": 227,
-     "end_line": 251,
+     "line": 234,
+     "end_line": 262,
      "label": "checkpointer + store"
     },
     {
@@ -125,8 +133,8 @@
    "sources": [
     {
      "path": "src/vector-store.ts",
-     "line": 7,
-     "end_line": 12
+     "line": 8,
+     "end_line": 13
     }
    ]
   },
@@ -134,24 +142,24 @@
    "id": "claude",
    "type": "external",
    "label": "Anthropic",
-   "sublabel": "Claude",
+   "sublabel": "Claude Haiku 5.5",
    "sources": [
     {
      "path": "src/graph.ts",
      "line": 65,
-     "end_line": 134,
+     "end_line": 154,
      "label": "rewrite + grade"
     },
     {
      "path": "src/answer-with-tools.ts",
-     "line": 34,
-     "end_line": 48,
+     "line": 44,
+     "end_line": 62,
      "label": "answer + tools"
     },
     {
      "path": "src/graph.ts",
-     "line": 193,
-     "end_line": 221,
+     "line": 200,
+     "end_line": 232,
      "label": "remember"
     }
    ]
@@ -204,25 +212,25 @@
   {
    "id": "forward",
    "from": "cf",
-   "to": "alb",
+   "to": "fnurl",
    "y": 224,
-   "label": "HTTPS, uncached",
+   "label": "HTTPS + origin secret",
    "variant": "default",
    "note": "no cache, no compression"
   },
   {
    "id": "toapi",
-   "from": "alb",
+   "from": "fnurl",
    "to": "api",
    "y": 279,
-   "label": ":3000",
+   "label": "HTTP :3000",
    "variant": "default",
-   "note": "rate limit, then JWT → 401"
+   "note": "secret → 403, JWT → 401"
   },
   {
    "id": "quota",
    "from": "api",
-   "to": "rds",
+   "to": "db",
    "y": 334,
    "label": "consume daily quota",
    "variant": "security",
@@ -230,7 +238,7 @@
   },
   {
    "id": "quotaok",
-   "from": "rds",
+   "from": "db",
    "to": "api",
    "y": 378,
    "label": "ok",
@@ -239,7 +247,7 @@
   {
    "id": "thread",
    "from": "api",
-   "to": "rds",
+   "to": "db",
    "y": 408,
    "label": "touch thread (sidebar)",
    "variant": "dashed"
@@ -255,7 +263,7 @@
   {
    "id": "ckpt",
    "from": "api",
-   "to": "rds",
+   "to": "db",
    "y": 468,
    "label": "load checkpoint sub:threadId",
    "variant": "default"
@@ -279,7 +287,7 @@
   {
    "id": "search",
    "from": "api",
-   "to": "rds",
+   "to": "db",
    "y": 558,
    "label": "pgvector top 6, score ≥ 0.6",
    "variant": "emphasis",
@@ -346,7 +354,7 @@
   {
    "id": "save",
    "from": "api",
-   "to": "rds",
+   "to": "db",
    "y": 851,
    "label": "save memories + checkpoint",
    "variant": "default"
@@ -380,8 +388,8 @@
    "dot": "rose",
    "title": "Gates",
    "items": [
-    "Per-IP rate limit (100/min) runs before auth, so tokenless requests are limited too",
-    "Cognito access token checked against JWKS (RS256, client_id): 401 if invalid",
+    "CloudFront's secret header is checked first: a request that skipped CloudFront gets 403",
+    "Per-IP rate limit (100/min in each Lambda instance), then the Cognito access token against JWKS (RS256, client_id): 401 if invalid",
     "Per-user and global daily quota in usage_daily: 429 + Retry-After"
    ]
   },
@@ -390,8 +398,8 @@
    "title": "SSE stream",
    "items": [
     "Events: status, images, token, reset, done, error; ping every 15s",
-    "CloudFront forwards /api/* uncached and uncompressed, with the Authorization header",
-    "Client disconnect aborts the graph; 90s timeout sends event: error"
+    "CloudFront forwards /api/* uncached and uncompressed, with the Authorization header, and Lambda streams the response",
+    "On Lambda a client disconnect does not stop the answer; the 90s timeout sends event: error"
    ]
   },
   {
@@ -400,7 +408,7 @@
    "items": [
     "Thread upsert for the sidebar: a failure is only logged",
     "Memories saved per user (sub) after the answer",
-    "Anthropic, Voyage and Open-Meteo calls leave through fck-nat; Langfuse not drawn"
+    "Traces (Langfuse) and metrics (Grafana Cloud) are sent before the response ends; not drawn"
    ]
   }
  ]
