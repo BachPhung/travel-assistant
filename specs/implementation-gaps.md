@@ -26,6 +26,12 @@ Against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md
 | 2026-12-23 | [Site Available Without API](constraints/site-available-without-api.md) — 502 when the API is down | When every instance is busy, or the function is switched off, `/api` answers 429 |
 | 2026-12-23 | [Color Theme](features/color-theme.md) — the browser's own bars take the page's color | In the dark theme they take the landing page's dark on the chat page too, a slightly different shade |
 
+## Restaurants
+
+| Date | Node | Code today |
+|------|------|------------|
+| 2027-01-01 | [Restaurant Curation](features/restaurant-curation.md) — Matching a Google Listing, Videos as Evidence, Score | The rules exist and are tested, but no run looks a candidate up on Google, reads a video or computes a score yet, and there is no queue |
+
 ## Open questions
 
 Behavior the code has but no one has decided is intended. Settle each one into a node, then delete it.

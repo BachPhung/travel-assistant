@@ -37,6 +37,73 @@ How restaurants are found and decided before the assistant may suggest them. Not
 - A run can instead take a list of named places with their addresses. It makes one search per place, however many places the list has, and gives exactly one candidate per place, with the name and address from the list, also when no source was found, when the place was dismissed, or when the catalog already holds it: the admin asked for these places by name.
 - That candidate takes its quote, reason and source links only from what the answer reports about that place: the places whose name is the same by the identity rule of [Restaurant](../concepts/restaurant.md), or the single reported place when the answer reports exactly one.
 
+## Matching a Google Listing
+
+- A candidate is looked up on Google by its name, street and city. At most 5 of the returned listings are compared with it.
+- A candidate whose address shows no street is never matched by rule. The listings are shown, and an admin picks. An address shows a street only when what stands before its first comma, or a part of that, starts with a house number or a street word: "5B Phủ Doãn" and "phố Phủ Doãn" do, "Phủ Doãn" and "Hoàn Kiếm" do not.
+- Text is compared in lower case and with one placement of the tone mark: "Hoà" is "Hòa".
+- **Street.** The candidate's street is read from the part of its address before the first comma. A listing's address gives its street names part by part; parts are separated by commas, " - " and "/", except a "/" between two numbers ("12/5", "12A/5"). Within a part:
+  - a house number at the start is set aside: "5B", "107", "12A1", an alley number "12/5" (also written "12 / 5"), a range "12-14";
+  - these street words are dropped at the start, only as written with their marks: "P.", "P", "Đ." and "Ng." always, also when repeated or written against the name ("P.Hàng Gà"); "Phố", "Đường", "Dốc", "Ngõ", "Ngách", "Hẻm", "số" and "số nhà" too, except that such a word followed by exactly one word counts both with it and without it ("Đường Thành" is "Đường Thành" and "Thành");
+  - a number after a lane word ("Ngõ", "Ngách", "Hẻm", "Ng.") is the lane's number, not a house number, and a lane counts as its street: "107 ngõ 36 Láng Hạ" is house 107 on Láng Hạ;
+  - a number after "Đ." or "Đường", also with "số" between, is the street's name, not a house number: "12 Đường số 5" is house 12 on street 5;
+  - a part that is only "P." or "P" and a number is a ward: it gives no street and no house number;
+  - a part that is "Phố cổ", or "Phố cổ" and more than one word ("Phố cổ Hà Nội"), is an area and gives no street; "Phố Cổ Linh" is a street;
+  - a street word elsewhere in the part stays ("Hàng Đường" loses nothing).
+- Streets agree when one street name of the candidate equals one of the listing's, compared without Vietnamese marks. These spellings of a whole word count as equal: sĩ/sỹ, lí/lý, mĩ/mỹ, kì/kỳ, quí/quý. Nothing else is treated as equal.
+- House numbers agree when both sides have one and they are equal, whatever the case of a letter ("5B" is "5b"). When a side has none, they are not comparable.
+- **Name.** A name is compared without "nhà hàng", and without the city's name in its spellings ("Hà Nội", "Ha Noi", "Hanoi"). What follows " - " or " | " in a name is left out when the other name has no such tail; when both have one, the tails are compared too: "Bún Chả - Hương Liên" is not "Bún Chả - Đắc Kim".
+  - Names agree fully when what remains has the same words in the same order. When both carry Vietnamese marks they are compared with the marks: "Châm" is not "chấm". When one side has no marks at all they are compared without marks, and the match says so.
+  - A shorter name inside a longer one does not agree: "Phở Thìn" is not "Phở Thìn Bờ Hồ".
+  - Names agree by address when they do not agree fully, but do once the candidate's whole street name and house number are taken out of both: "Quán Ngon 2B Tạ Hiện" and "Quán Ngon" at 2B Tạ Hiện.
+- A listing matches when the streets agree and either the names agree fully, or the names agree by address and the house numbers agree.
+
+| Matching listings                            | Result                             |
+| -------------------------------------------- | ---------------------------------- |
+| one, house number agrees                     | taken                              |
+| one, house numbers not comparable            | taken, marked "number not checked" |
+| one, house number differs                    | to the admin, with both numbers    |
+| several, exactly one house number agrees     | that one is taken                  |
+| several, none or more than one number agrees | to the admin                       |
+| none                                         | to the admin                       |
+
+- "To the admin" means: the listings are shown as suggestions, and the candidate has no Google rating until an admin picks a listing or corrects the candidate's name or street.
+- A taken listing with fewer than 50 ratings is marked "few ratings". The mark changes no score.
+
+## Videos as Evidence
+
+- At most 5 videos found for a candidate are read in turn. A reading gives: the name heard, the street heard, whether an area or landmark was heard and whether it fits the candidate's address, whether the video is mainly about one eatery, and signs of payment.
+- A video that is not mainly about one eatery (a list of places, a packaged product, a recipe, a news item) is not about the place.
+- Otherwise the name heard and the location heard decide, with the comparisons of [Matching a Google Listing](#matching-a-google-listing):
+
+| Name heard, against the candidate's | Street heard is another street | Street heard is the candidate's | No street heard; area or landmark fits | Nothing else heard |
+| ----------------------------------- | ------------------------------ | ------------------------------- | -------------------------------------- | ------------------ |
+| agrees fully                        | no                             | yes                             | yes, marked "location by area only"    | unconfirmed        |
+| close                               | no                             | unconfirmed                     | unconfirmed                            | unconfirmed        |
+| no name heard                       | no                             | unconfirmed                     | no                                     | no                 |
+| different                           | no                             | unconfirmed                     | no                                     | no                 |
+
+- A name is close when it does not agree fully but, compared without marks, is the same ("chấm" for "Châm") or holds the other name or is held by it ("Quán Phở Gà Châm").
+- The last column also applies when an area or landmark was heard that does not fit, and always to a candidate whose address shows no street: such a candidate never gets "yes".
+- A video's title never decides anything.
+- **Signs of payment.** Strong, each enough alone: the speaker or the description says sponsored, invited or in cooperation; the description holds a discount code or a booking contact; the video platform labels it as a paid promotion. Weak: no price or bill is shown; it is a mark only.
+- Reading stops at the first "yes" without a strong sign of payment. A "yes" with a strong sign is kept, counts as no source, and reading goes on.
+- When no video is "yes", one "unconfirmed" video is kept as a link: the one whose name relation is best (agrees fully, then close, then no name, then different), the earlier one among equals. It counts as no source until an admin confirms it; then it counts like a "yes".
+- "No" videos are not kept.
+
+## Score
+
+- Every candidate gets a score with its reasons. It orders the admin's queue. It leaves no candidate out and lists none.
+- **Customers, 0 to 50:** Google's rating pulled toward 4.0 by 200 imaginary ratings, then mapped in a straight line from 3.8 (0 points) to 4.6 (50 points), kept within 0 and 50, and rounded to a whole number. A rating of 4.4 from 1,200 ratings gives 34; 5.0 from 3 ratings gives 13.
+- Without a Google rating the Customers part is absent, and the score is shown as partial, out of 50.
+- **Independent sources, 0 to 50:** none 0, one 15, two 35, three or more 50.
+  - Articles on one website are one source. Articles with the same title on several websites are one source.
+  - All videos together are one source. A video counts only when it is "yes", or "unconfirmed" and confirmed by an admin, and has no strong sign of payment.
+  - A video's date is its publication date. An article's date is the one an admin entered, or else the date the model suggested with its basis (the link, the title or the text), which the reasons show as unconfirmed. A suggested date without a basis is not used. A source's date is its earliest one. A date that cannot be read counts as no date.
+  - Dated sources are put in order of date. The first opens a group; each next one joins the current group when it is at most 13 days after that group's first source, and opens a new group otherwise. All undated sources together form one more group. The number of groups is the number of sources counted. The reasons say so when a group holds more than one source.
+- Praise, reviews, comments and warnings change no points.
+- **Queue order:** a place Google reports as closed is marked and comes last; it can still be listed. The others come by score, highest first, a partial score counting as if its missing part were 25. Of two that stand equal, the full score comes before the partial one.
+
 ## Spending
 
 - The worker's spending on searches and models is limited to 8 US dollars per calendar month (UTC). The limit is a setting.
