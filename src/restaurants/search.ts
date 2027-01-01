@@ -130,6 +130,12 @@ const usageSchema = z.looseObject({
   server_tool_use: z.looseObject({ web_search_requests: count.nullish() }).nullish(),
 });
 
+/** The usage of one request, or null when the API reported it in a shape that cannot be read */
+export function readUsage(usage: unknown): Usage | null {
+  const parsed = usageSchema.safeParse(usage);
+  return parsed.success ? parsed.data : null;
+}
+
 const blockTypeSchema = z.looseObject({ type: z.string() });
 const textBlockSchema = z.looseObject({ text: z.string() });
 const searchBlockSchema = z.looseObject({
@@ -177,7 +183,7 @@ function readBlock(block: unknown): ReadBlock {
   return text.success ? { kind: 'text', text: text.data.text } : { kind: 'unreadable' };
 }
 
-function stopProblem(stopReason: string | null): string | null {
+export function stopProblem(stopReason: string | null): string | null {
   if (stopReason === 'end_turn') return null;
   if (stopReason === 'max_tokens') return 'the answer was cut off';
   if (stopReason === 'refusal') return 'the request was refused';
@@ -236,14 +242,14 @@ const searchBody = <Block>(
   messages,
 });
 
-const errorReason = (err: unknown) =>
+export const errorReason = (err: unknown) =>
   `the request failed: ${err instanceof Error ? err.message : String(err)}`.replace(
     /sk-ant-[\w-]+/g,
     '[key]',
   );
 
 /** The API answers a request it did not accept with a 4xx status, and bills nothing for it */
-const wasRejected = (err: unknown) =>
+export const wasRejected = (err: unknown) =>
   typeof err === 'object' &&
   err !== null &&
   'status' in err &&

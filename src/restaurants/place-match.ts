@@ -41,7 +41,7 @@ export type Resolution =
       readonly suggestions: readonly PlaceListing[];
     };
 
-const MAX_LISTINGS = 5;
+export const MAX_LISTINGS = 5;
 const FEW_RATINGS = 50;
 const TONE_MARKS = /[\u0300\u0301\u0303\u0309\u0323]/g; // grave, acute, tilde, hook, dot below
 // "5b", "12a1", an alley number "12/5", a range "12-14"
