@@ -21,4 +21,11 @@ await test('the run modules load without the database or the app settings', asyn
   await assert.doesNotReject(import('../restaurants/search-answer.ts'));
   await assert.doesNotReject(import('../restaurants/inbox.ts'));
   await assert.doesNotReject(import('../restaurants/find-run.ts'));
+  await assert.doesNotReject(import('../restaurants/place-match.ts'));
+  await assert.doesNotReject(import('../restaurants/video-match.ts'));
+  await assert.doesNotReject(import('../restaurants/score.ts'));
+  await assert.doesNotReject(import('../restaurants/provider.ts'));
+  await assert.doesNotReject(import('../restaurants/evidence.ts'));
+  await assert.doesNotReject(import('../restaurants/video.ts'));
+  await assert.doesNotReject(import('../restaurants/warnings.ts'));
 });
