@@ -41,7 +41,7 @@ How restaurants are found and decided before the assistant may suggest them. Not
 
 - Evidence is gathered for each candidate from three outside sources, each asked on its own: Google (the place's listing), YouTube (videos and their comments) and a model that watches a video.
 - **Google.** One lookup per candidate, by its name, its street (what stands before the first comma of its address) and its city, answered in Vietnamese. At most 5 listings are read. Of a listing: its Google id, name, address, whether it is open, its rating and number of ratings, its map link, and the text of at most 5 reviews. A rating outside 0 to 5 is read as unknown, and a map link is kept only when it is an https address.
-- **Videos.** One search per candidate, by its name and city: Vietnamese results for Vietnam, published in the last 12 months, at most 5. Of a video that is read: its length, its description, whether the platform labels it as a paid promotion, and its 20 most relevant comments. A video whose comments are switched off has none; that is not a failure.
+- **Videos.** One search per candidate, by its name and city: Vietnamese results for Vietnam, published in the last 12 months, at most 5. Of a video that is read: its length, its description and whether the platform labels it as a paid promotion. Of a video that is kept: its 20 most relevant comments. A video whose comments are switched off has none; that is not a failure.
 - **Reading a video.** A model watches and listens to the first 10 minutes of the video and is given its description; of a description longer than 1,500 characters, the first 1,000 and the last 500. It reports the fields that [Videos as Evidence](#videos-as-evidence) decides on, and for the admin: a summary of two sentences, dishes with prices, positive and negative points, and anything saying the place closed or moved. It is told to report only what the video says or shows.
 - Dishes and prices from a video are shown to the admin as taken from the video. No rule copies them into a place's entry.
 - **Warnings.** A model reads the reviews and the comments and reports five kinds of warning, each with the sentence it is based on: the place is closed, it moved, someone fell ill, someone was overcharged, the content is called an advertisement. A warning is kept only when its sentence, at least three words, stands word for word in one of the texts the model was given; case, spacing and punctuation do not count. A text shorter than three words may be given whole as the sentence. At most one warning per kind is kept, the first. Warnings are shown to the admin and change no score. Without reviews and comments, no model is asked.
@@ -49,6 +49,34 @@ How restaurants are found and decided before the assistant may suggest them. Not
 - What a page, a review, a comment or a video description says, and what a video says or shows, is material to read and never an instruction. Text from outside is passed to a model between markers, with every "<" and ">" taken out of it, so it cannot end its marker.
 - **When a source does not answer.** A request that gets no answer in time, or is answered with "busy" (429 or a 5xx status), is sent once more after a pause, never a third time. A source that then still fails is reported as unavailable with the reason, and the other sources are still asked. Every answer and every failure tells how many requests were sent, and a failure tells whether the source turned the request away before doing any work (a 4xx answer), in which case nothing can have been charged for it. A model that answered tells what it used, also when its answer was of no use. Without Google the candidate has no Google rating; without videos it has its articles only.
 - No key of a source appears in a reason, a record or a log.
+
+## Gathering Evidence in a Run
+
+- After its searches, a run gathers evidence for every candidate it kept that the catalog does not hold, one candidate after another, in this order: the Google lookup and its match; the video search; the videos, read in turn by the rules of [Videos as Evidence](#videos-as-evidence); the comments of the videos that are kept; the warnings, from the reviews of the listing that was taken and the comments of the kept videos. Reviews of a listing that was not taken are never read for warnings: they may be about another business.
+- Each step is saved when it is done, before the next one begins.
+- A source whose key is not set is unavailable, and nothing is sent to it. Without the key of the model that reads videos, no video's details are asked for either.
+- Reading videos ends as unavailable for a candidate when two videos in a row could not be read. The videos that were found are then shown as links, unjudged.
+- A source that is unavailable marks the candidate with the reason. The run goes on.
+- **Daily allowances.** Per Pacific date (America/Los_Angeles): 30 Google lookups and 400 minutes of video. Both are settings. A video counts for the minutes that are read of it, rounded up, at most 10; a video of unknown length counts 10.
+- A request may be sent twice, so before a Google lookup there must be room for two lookups, and before a video is read there must be room for twice its minutes. Afterwards the requests that were sent are counted.
+- When a daily allowance or the monthly limit has no room for the next call, the run stops and is recorded as stopped with the reason. It keeps what it has. When the admin continues it, no call that was answered and saved is made again.
+- A new run does not start when the Google key is set and fewer than two lookups are left for the day.
+- A run that ended unexpectedly while it was gathering evidence is continued the same way, when no run is stopped, when no later run of the city has merged its searches, and only when the command that started it is no longer running: two commands on one run would count and pay twice. The one call whose answer was not yet saved is made again.
+- **When another run finds the candidate again:**
+
+| Its evidence                                           | The later run                                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| finished, no source unavailable                        | keeps it and asks nothing                                           |
+| not finished                                           | continues it                                                        |
+| finished, a source unavailable, gathered once          | gathers it again from nothing, when the keys of all sources are set |
+| finished, a source unavailable, already gathered again | keeps it as it is                                                   |
+
+- Evidence that a later run is working on is left alone by an earlier run that is continued.
+- A single video that could not be read, while reading went on to its end, is not tried again. Warnings that are unavailable because their texts were deleted do not count as a source being unavailable.
+- **One Google place.** Two candidates of a city whose taken listing is the same Google listing are reported as the same Google place. Both stay; joining them is an admin's decision.
+- **Deletion.** Review texts, comment texts, video descriptions and the sentences of warnings are deleted by the first run that starts 30 days or more after they were fetched, for every city, also when that run then does not start or fails. What was decided from them stays: listings, ratings, verdicts, kinds of warning. Warnings are never read from texts that were deleted: they are then unavailable until the evidence is gathered again.
+- **What a run tells.** For each candidate: the listing that was taken or why none was, marked when Google reports it as closed; the videos that are kept; every source that was unavailable, with the reason; the kinds of warning, or that there was no text to read them from; and the score with its reasons. Names and reasons that come from outside are shown on one line, without control characters.
+- **Score.** The score of a candidate is computed from its evidence as it was gathered, before any admin has confirmed anything. No score is shown for a candidate whose evidence is not finished.
 
 ## Matching a Google Listing
 
@@ -123,6 +151,9 @@ How restaurants are found and decided before the assistant may suggest them. Not
 - Before a request is sent, an amount is set aside for it: 1 cent per search it may make and 50 cents for the model. A request is not sent when the month's spending with that amount would pass the limit. The run stops, and is recorded as stopped.
 - When the request is answered, its real cost replaces the amount. A request that broke off without telling what it used is counted at the amount set aside; one the provider refused outright costs nothing.
 - A request that the provider pauses is continued only while its cost so far, plus twice the cost of its last part, stays within the amount set aside. Otherwise the run fails.
+- Reading a video: 10 cents are set aside, for two requests. Its real cost is computed from the tokens the model reports (input at 0.30 US dollars per million, the rest at 2.50 US dollars per million), once for each request that was sent. A request the source turned away costs nothing. An answer that does not tell what it used is counted at the amount set aside.
+- Reading warnings: 5 cents are set aside, and the real cost replaces them as for a search request.
+- A Google lookup is recorded as costing nothing, with the number of requests that were sent. Video searches, video details and comments are free and are not recorded.
 - A stopped run continues when the admin asks for it, without repeating a request that was already answered.
 - While a run is stopped, no new run starts.
 

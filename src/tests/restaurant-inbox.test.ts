@@ -5,21 +5,23 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
-  canSpend,
-  claudeCostUsd,
-  DEFAULT_SETTINGS,
-  mayContinueTurn,
   mergeWaiting,
-  monthSpendUsd,
   openInbox,
-  pacificDate,
-  readSettings,
-  searchReserveUsd,
-  unitsLeftToday,
   type FoundCandidate,
   type LedgerEntry,
   type RunRecord,
 } from '../restaurants/inbox.ts';
+import {
+  canSpend,
+  claudeCostUsd,
+  DEFAULT_SETTINGS,
+  mayContinueTurn,
+  monthSpendUsd,
+  pacificDate,
+  readSettings,
+  searchReserveUsd,
+  unitsLeftToday,
+} from '../restaurants/spending.ts';
 
 const NOW = new Date('2026-12-27T10:00:00Z');
 const folders: string[] = [];
@@ -76,6 +78,7 @@ const run = (overrides: Partial<RunRecord> = {}): RunRecord => ({
   reason: null,
   plan: [{ key: 'new', queries: ['q'], maxUses: 1, place: null }],
   requests: [],
+  candidates: [],
   summary: null,
   ...overrides,
 });

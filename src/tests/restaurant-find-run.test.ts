@@ -4,8 +4,11 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import type { Sources } from '../restaurants/evidence-run.ts';
+import { openEvidenceStore } from '../restaurants/evidence-store.ts';
 import { parseNamedPlaces, runFind, type FindOptions } from '../restaurants/find-run.ts';
-import { DEFAULT_SETTINGS, openInbox, type Snapshot } from '../restaurants/inbox.ts';
+import { openInbox, type Snapshot } from '../restaurants/inbox.ts';
+import { DEFAULT_SETTINGS } from '../restaurants/spending.ts';
 import type { SearchBody, TurnMessage } from '../restaurants/search.ts';
 import {
   answer,
@@ -19,6 +22,7 @@ import {
   textBlock,
   usage,
 } from './support/restaurant-fakes.ts';
+import { fakeSources, listing, ok, reading } from './support/evidence-fakes.ts';
 
 const NOW = new Date('2026-12-27T03:00:00Z');
 const URL_A = 'https://vnexpress.net/quan-a';
@@ -34,14 +38,31 @@ async function setup(files: Record<string, unknown> = {}) {
   for (const [name, content] of Object.entries(files)) {
     await writeFile(path.join(dir, name), JSON.stringify(content));
   }
-  return openInbox(dir);
+  return Object.assign(openInbox(dir), { dir });
 }
 
+// No key of an outside source is set: every candidate's evidence is marked unavailable
+const NO_SOURCES: Sources = {
+  findListings: null,
+  youtube: null,
+  readVideo: null,
+  sendWarnings: () => Promise.reject(new Error('no warnings are expected')),
+};
+
 const depsFor = (
-  inbox: ReturnType<typeof openInbox>,
+  inbox: Awaited<ReturnType<typeof setup>>,
   send: (body: SearchBody<object>) => Promise<TurnMessage<object>>,
   settings = DEFAULT_SETTINGS,
-) => ({ send, inbox, now: () => NOW, settings });
+  sources = NO_SOURCES,
+) => ({
+  send,
+  inbox,
+  evidence: openEvidenceStore(inbox.dir),
+  sources,
+  now: () => NOW,
+  settings,
+  warn: () => {},
+});
 
 const listed = (id: number, lastRefreshedAt: string | null = null) => ({
   id: `p${id}`,
@@ -422,4 +443,261 @@ await test('a places file gives names and addresses of the run city only', () =>
   );
   assert.throws(() => parseNamedPlaces('{', 'vietnam_hanoi'), /line 1/);
   assert.throws(() => parseNamedPlaces(line({ name: 3 }), 'vietnam_hanoi'), /line 1/);
+});
+
+// Sources that know "Quán A" at 1 Hàng Bạc, the place the faked search answers with
+const sourcesForQuanA = (overrides: Parameters<typeof fakeSources>[0] = {}) =>
+  fakeSources({
+    listings: ok([
+      listing({ placeId: 'ChIJ-a', name: 'Quán A', address: '1 P. Hàng Bạc, Hoàn Kiếm' }),
+    ]),
+    reads: () => reading({ nameHeard: 'Quán A', streetHeard: 'Hàng Bạc' }),
+    ...overrides,
+  });
+
+await test('after its searches a run gathers evidence, and tells it with the score', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()], [], 8)]);
+  const { sources, asked } = sourcesForQuanA();
+  const result = await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(result.state, 'done');
+  assert.deepEqual(result.evidence, [
+    {
+      name: 'Quán A',
+      lines: [
+        'Google: Quán A, 1 P. Hàng Bạc, Hoàn Kiếm (4.4 from 3971)',
+        'video yes: https://www.youtube.com/watch?v=v1 (full_name_same_street)',
+        'no warnings',
+        'score 71 of 100',
+        '  Customers 36 of 50: 4.4 from 3,971 ratings',
+        '  Sources 35 of 50: 2 counted',
+      ],
+    },
+  ]);
+  assert.deepEqual([asked.listings, asked.reads], [1, ['v1']]);
+  const [record] = await inbox.readRuns();
+  assert.deepEqual(record?.candidates, [
+    {
+      nameKey: 'quan a',
+      addressKey: '1 hang bac hoan kiem',
+      name: 'Quán A',
+      address: '1 Hàng Bạc, Hoàn Kiếm',
+      inCatalog: false,
+    },
+  ]);
+  const ledger = await inbox.readLedger();
+  const total = ledger.reduce((sum, entry) => sum + entry.usd, 0);
+  assert.equal(ledger.length, 4, 'the search, the lookup, the video and the warnings');
+  assert.equal(record?.summary?.usd, total, "the run's record holds the cost of its evidence too");
+});
+
+await test('the searches are merged and recorded before the first evidence call', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()])]);
+  const seen: unknown[] = [];
+  const { sources } = sourcesForQuanA();
+  const watching = {
+    ...sources,
+    findListings: async (place: Parameters<NonNullable<typeof sources.findListings>>[0]) => {
+      const [run] = await inbox.readRuns();
+      seen.push(run?.state, run?.summary?.kept, run?.candidates.length);
+      seen.push((await inbox.readWaiting('vietnam_hanoi')).length);
+      return sources.findListings ? sources.findListings(place) : ok([]);
+    },
+  };
+  await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, watching));
+  assert.deepEqual(seen, ['running', ['Quán A'], 1, 1]);
+});
+
+await test('a run stopped by a daily allowance continues without a second search or lookup', async () => {
+  const inbox = await setup();
+  const { send, bodies } = scriptedSend([answer([modelPlace()])]);
+  const { sources, asked } = sourcesForQuanA();
+  const tight = { ...DEFAULT_SETTINGS, dailyVideoMinutes: 9 };
+  const stopped = await runFind(CITY_RUN, depsFor(inbox, send, tight, sources));
+  assert.deepEqual([stopped.state, stopped.reason], ['stopped', 'daily allowance: video minutes']);
+  assert.deepEqual(stopped.evidence[0]?.lines.at(-1), 'evidence not finished: no score');
+  const scoreLine = (lines: readonly string[] = []) =>
+    lines.find((line) => line.startsWith('score'));
+  const [record] = await inbox.readRuns();
+  assert.deepEqual([record?.state, record?.finishedAt], ['stopped', null]);
+
+  const blocked = await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(blocked.state, 'blocked', 'no new run while one is stopped');
+
+  const resumed = await runFind(RESUME, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(resumed.state, 'done');
+  assert.equal(scoreLine(resumed.evidence[0]?.lines), 'score 71 of 100');
+  assert.equal(bodies.length, 1, 'the search was not sent again');
+  assert.deepEqual([asked.listings, asked.searches, asked.reads], [1, 1, ['v1']]);
+  assert.equal((await inbox.readWaiting('vietnam_hanoi')).length, 1);
+});
+
+await test('a resume that still has no room stops again and loses nothing', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()])]);
+  const { sources, asked } = sourcesForQuanA();
+  const tight = { ...DEFAULT_SETTINGS, dailyVideoMinutes: 9 };
+  await runFind(CITY_RUN, depsFor(inbox, send, tight, sources));
+  const again = await runFind(RESUME, depsFor(inbox, send, tight, sources));
+  assert.deepEqual([again.state, again.reason], ['stopped', 'daily allowance: video minutes']);
+  assert.equal(asked.listings, 1);
+});
+
+await test('a new run does not start when fewer than two Google lookups are left', async () => {
+  const lookups = { ...spent(0), kind: 'places' as const, units: 29 };
+  const inbox = await setup({ 'ledger.jsonl': lookups });
+  const { send, bodies } = scriptedSend([answer([modelPlace()])]);
+  const { sources } = sourcesForQuanA();
+  const refused = await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(refused.state, 'blocked');
+  assert.match(refused.reason ?? '', /fewer than two Google lookups are left for today/);
+  assert.equal(bodies.length, 0);
+  assert.deepEqual(await inbox.readRuns(), []);
+
+  const withoutKey = await runFind(CITY_RUN, depsFor(inbox, send));
+  assert.equal(withoutKey.state, 'done', 'without the Google key no lookup is needed');
+});
+
+await test('a run that ended unexpectedly while gathering is continued, with a warning', async () => {
+  const inbox = await setup();
+  const { send, bodies } = scriptedSend([answer([modelPlace()])]);
+  const crashing = sourcesForQuanA({
+    warnings: () => Promise.reject(new Error('no call expected')),
+  });
+  const broken = {
+    ...crashing.sources,
+    youtube: crashing.sources.youtube && {
+      ...crashing.sources.youtube,
+      findVideos: () => Promise.reject(new Error('the laptop lid was closed')),
+    },
+  };
+  await assert.rejects(runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, broken)));
+  const [left] = await inbox.readRuns();
+  assert.deepEqual([left?.state, left?.summary?.kept], ['running', ['Quán A']]);
+
+  const warnings: string[] = [];
+  const { sources, asked } = sourcesForQuanA();
+  const deps = {
+    ...depsFor(inbox, send, DEFAULT_SETTINGS, sources),
+    warn: (m: string) => warnings.push(m),
+  };
+  const resumed = await runFind(RESUME, deps);
+  assert.equal(resumed.state, 'done');
+  assert.equal(resumed.runId, left?.id);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0] ?? '', /only when the command that started it is no longer running/);
+  assert.equal(bodies.length, 1);
+  assert.equal(asked.listings, 0, 'the lookup saved before the crash is kept');
+});
+
+await test('only the newest run of a city is continued after it ended unexpectedly', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()])]);
+  const done = await runFind(CITY_RUN, depsFor(inbox, send));
+  const [record] = await inbox.readRuns();
+  assert.ok(record);
+  const interrupted = (id: string, startedAt: string, city = record.city) => ({
+    ...record,
+    id,
+    city,
+    startedAt,
+    state: 'running' as const,
+    finishedAt: null,
+  });
+  await inbox.writeRun(interrupted('older', '2026-12-20T00:00:00.000Z'));
+  const nothing = await runFind(RESUME, depsFor(inbox, send));
+  assert.equal(nothing.reason, 'there is no stopped run to resume', `${done.runId} came after it`);
+
+  await inbox.writeRun(interrupted('newer', '2026-12-28T00:00:00.000Z'));
+  await inbox.writeRun(interrupted('newest', '2026-12-29T00:00:00.000Z'));
+  // A later run that never got through its searches found nothing again: it closes no window
+  await inbox.writeRun({
+    ...interrupted('died-searching', '2026-12-29T12:00:00.000Z'),
+    state: 'failed',
+    summary: null,
+    candidates: [],
+  });
+  const resumed = await runFind(RESUME, depsFor(inbox, send));
+  assert.deepEqual([resumed.state, resumed.runId], ['done', 'newest']);
+
+  await inbox.writeRun({
+    ...interrupted('saigon', '2026-12-30T00:00:00.000Z', 'vietnam_ho-chi-minh-city'),
+    state: 'stopped',
+  });
+  await inbox.writeRun(interrupted('last', '2026-12-31T00:00:00.000Z'));
+  const blocked = await runFind(RESUME, depsFor(inbox, send));
+  assert.deepEqual(
+    [blocked.state, blocked.reason],
+    ['blocked', 'the stopped run is for vietnam_ho-chi-minh-city'],
+  );
+});
+
+await test('a run that ended during its searches is not continued this way', async () => {
+  const inbox = await setup();
+  const failing = () => Promise.reject(new Error('unexpected'));
+  const throwing = { ...depsFor(inbox, failing), inbox: { ...inbox, appendLedger: failing } };
+  await assert.rejects(runFind(CITY_RUN, throwing));
+  const [left] = await inbox.readRuns();
+  assert.deepEqual([left?.state, left?.summary], ['running', null]);
+  const resumed = await runFind(RESUME, depsFor(inbox, failing));
+  assert.deepEqual(
+    [resumed.state, resumed.reason],
+    ['blocked', 'there is no stopped run to resume'],
+  );
+});
+
+await test('no evidence is gathered for a place the catalog holds', async () => {
+  const held = { ...listed(1), name: 'Quán A', address: '1 Hàng Bạc, Hoàn Kiếm' };
+  const places = [held, ...[2, 3, 4, 5].map((id) => listed(id))];
+  const inbox = await setup({ 'snapshot.json': snapshot(places) });
+  const { send } = scriptedSend([answer([]), answer([modelPlace()])]);
+  const { sources, asked } = sourcesForQuanA();
+  const result = await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(result.state, 'done');
+  assert.deepEqual(result.evidence, [
+    { name: 'Quán A', lines: ['already in the catalog: no evidence gathered'] },
+  ]);
+  assert.equal(asked.listings, 0);
+});
+
+await test('a place found by two requests is gathered for once; two spellings of one Google place are told', async () => {
+  const inbox = await setup();
+  const twin = modelPlace({ address: '1 Hàng Bạc' });
+  const { send } = scriptedSend([answer([modelPlace(), modelPlace(), twin])]);
+  const { sources, asked } = sourcesForQuanA();
+  const result = await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  assert.equal(asked.listings, 2);
+  assert.equal(result.evidence.length, 2);
+  for (const { lines } of result.evidence) assert.ok(lines.includes('same Google place as Quán A'));
+  assert.equal(
+    (await inbox.readWaiting('vietnam_hanoi')).length,
+    2,
+    'both stay: joining is for the admin',
+  );
+});
+
+await test('old texts are deleted by every run, also by one that does not start', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()])]);
+  const { sources } = sourcesForQuanA();
+  await runFind(CITY_RUN, depsFor(inbox, send, DEFAULT_SETTINGS, sources));
+  const store = openEvidenceStore(inbox.dir);
+  const later = { ...depsFor(inbox, send), now: () => new Date(NOW.getTime() + 31 * 86_400_000) };
+  const blocked = await runFind({ ...CITY_RUN, city: 'nowhere' }, later);
+  assert.equal(blocked.state, 'blocked');
+  const [record] = await store.readCity('vietnam_hanoi');
+  assert.equal(record?.google?.state === 'found' && record.google.textsDeleted, true);
+});
+
+await test('a run file written before candidates were recorded is still read', async () => {
+  const inbox = await setup();
+  const { send } = scriptedSend([answer([modelPlace()])]);
+  const done = await runFind(CITY_RUN, depsFor(inbox, send));
+  const file = path.join(inbox.dir, 'runs', `${done.runId}.json`);
+  const [record] = await inbox.readRuns();
+  assert.ok(record);
+  const { candidates: _candidates, ...older } = record;
+  await writeFile(file, JSON.stringify(older));
+  assert.deepEqual((await inbox.readRuns())[0]?.candidates, []);
 });

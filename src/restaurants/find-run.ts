@@ -1,15 +1,14 @@
-// One find run: decide the requests, check the limit, send them, record, filter and merge
+// One find run: decide the requests, check the limit, send them, record, filter and merge,
+// then gather evidence for what was kept. Only this file writes the state of a run.
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { matchKey, parseCandidates } from './candidate.ts';
+import { linesOf, type CandidateLines } from './evidence-report.ts';
+import { gatherEvidence, type Sources } from './evidence-run.ts';
+import type { EvidenceStore } from './evidence-store.ts';
 import {
-  canSpend,
-  mayContinueTurn,
   mergeWaiting,
-  runCostUsd,
-  searchReserveUsd,
-  turnCostUsd,
   type CompletedRequest,
   type Dismissed,
   type FoundCandidate,
@@ -17,10 +16,20 @@ import {
   type LeftOut,
   type NamedPlace,
   type PlannedRequest,
+  type RunCandidate,
   type RunRecord,
-  type Settings,
   type Snapshot,
 } from './inbox.ts';
+import {
+  canSpend,
+  MAX_REQUESTS,
+  mayContinueTurn,
+  runCostUsd,
+  searchReserveUsd,
+  turnCostUsd,
+  unitsLeftToday,
+  type Settings,
+} from './spending.ts';
 import { runSearchTurn, type SendMessage, type TurnResult } from './search.ts';
 import { readAnswer, uniqueByUrl, type ReadAnswer } from './search-answer.ts';
 import {
@@ -41,8 +50,12 @@ export type FindOptions = {
 export type FindDeps<Block> = {
   readonly send: SendMessage<Block>;
   readonly inbox: Inbox;
+  readonly evidence: EvidenceStore;
+  readonly sources: Sources;
   readonly now: () => Date;
   readonly settings: Settings;
+  /** Told before a run that may still be running elsewhere is continued */
+  readonly warn: (message: string) => void;
 };
 
 export type FindResult = {
@@ -51,6 +64,7 @@ export type FindResult = {
   readonly runId: string | null;
   readonly kept: readonly string[];
   readonly leftOut: readonly LeftOut[];
+  readonly evidence: readonly CandidateLines[];
 };
 
 type CatalogPlace = Snapshot['cities'][number]['places'][number];
@@ -83,6 +97,7 @@ const blocked = (reason: string, runId: string | null = null): FindResult => ({
   runId,
   kept: [],
   leftOut: [],
+  evidence: [],
 });
 
 /** The named places as the catalog would hold them, or why they cannot be searched */
@@ -267,7 +282,20 @@ function decide(
   return kept;
 }
 
-async function finishRun<Block>(run: RunRecord, deps: FindDeps<Block>): Promise<RunRecord> {
+/** One entry per place, also when two requests found it */
+function runCandidates(found: readonly FoundCandidate[]): RunCandidate[] {
+  const byPlace = new Map(found.map((c) => [`${c.nameKey}|${c.addressKey}`, c]));
+  return [...byPlace.values()].map(({ nameKey, addressKey, name, address, catalogPlaceId }) => ({
+    nameKey,
+    addressKey,
+    name,
+    address,
+    inCatalog: catalogPlaceId !== null,
+  }));
+}
+
+/** Applies the admin's decisions, merges into the waiting list, and records who is gathered for */
+async function finishSearch<Block>(run: RunRecord, deps: FindDeps<Block>): Promise<RunRecord> {
   const places = catalogPlaces(await deps.inbox.readSnapshot(), run.city);
   const dismissed = await deps.inbox.readDismissed();
   const decided = run.requests.flatMap((request) =>
@@ -280,37 +308,74 @@ async function finishRun<Block>(run: RunRecord, deps: FindDeps<Block>): Promise<
   ];
   const waiting = await deps.inbox.readWaiting(run.city);
   await deps.inbox.writeWaiting(run.city, mergeWaiting(waiting, found, run.id, deps.now()));
-  // One name per place, also when two requests found it
-  const kept = new Map(found.map((c) => [`${c.nameKey}|${c.addressKey}`, c.name]));
+  const candidates = runCandidates(found);
   const summary = {
-    kept: [...kept.values()],
+    kept: candidates.map((candidate) => candidate.name),
     leftOut,
     searches: run.requests.reduce((total, request) => total + request.searches, 0),
     usd: runCostUsd(await deps.inbox.readLedger(), run.id),
   };
-  return { ...run, state: 'done', summary };
+  const searched = { ...run, candidates, summary };
+  // Before the first evidence call: a summary means "the searches are merged", also after a crash
+  await deps.inbox.writeRun(searched);
+  return searched;
 }
 
-/** A new run, or the stopped one to continue, or why neither may happen */
+/** Evidence for every candidate of the run that the catalog does not hold, until a limit stops it */
+async function gatherAll<Block>(run: RunRecord, deps: FindDeps<Block>): Promise<RunRecord> {
+  for (const candidate of run.candidates.filter((c) => !c.inCatalog)) {
+    const gathered = await gatherEvidence(run, { ...candidate, city: run.city }, deps);
+    if (gathered.state === 'stopped') return { ...run, state: 'stopped', reason: gathered.reason };
+  }
+  return { ...run, state: 'done' };
+}
+
+const STILL_RUNNING_WARNING =
+  'This run did not end properly. Continue it only when the command that started it is no longer running: two commands on one run would count and pay twice.';
+const NO_LOOKUPS_LEFT =
+  'fewer than two Google lookups are left for today (the day ends at midnight Pacific time): nothing was started';
+
+/**
+ * Of the city's runs whose searches were merged, the newest one, when it ended unexpectedly. An
+ * older one is not taken up again once a later run got that far: it would start spending on
+ * candidates nobody was asking about any more. A later run that never merged closes no window.
+ */
+function interruptedRun(runs: readonly RunRecord[], city: string): RunRecord | undefined {
+  const [newest] = runs
+    .filter((run) => run.city === city && run.summary !== null)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  return newest?.state === 'running' ? newest : undefined;
+}
+
+/** A new run, the stopped one to continue, or why neither may happen */
 async function claimRun<Block>(
   options: FindOptions,
   deps: FindDeps<Block>,
 ): Promise<{ readonly run: RunRecord } | { readonly refused: FindResult }> {
   const { city, places, resume } = options;
   if (!isCatalogCity(city)) return { refused: blocked(`unknown city: ${city}`) };
-  const stopped = (await deps.inbox.readRuns()).find((run) => run.state === 'stopped');
+  const runs = await deps.inbox.readRuns();
+  const stopped = runs.find((run) => run.state === 'stopped');
   if (resume) {
-    if (!stopped) return { refused: blocked('there is no stopped run to resume') };
-    if (stopped.city !== city) {
+    if (stopped && stopped.city !== city) {
       return { refused: blocked(`the stopped run is for ${stopped.city}`, stopped.id) };
     }
-    return { run: { ...stopped, state: 'running', reason: null } };
+    const toContinue = stopped ?? interruptedRun(runs, city);
+    if (!toContinue) return { refused: blocked('there is no stopped run to resume') };
+    if (toContinue.state === 'running') deps.warn(STILL_RUNNING_WARNING);
+    return { run: { ...toContinue, state: 'running', reason: null } };
   }
   if (stopped) {
     const reason = `a run for ${stopped.city} is stopped: continue it with --resume`;
     return { refused: blocked(reason, stopped.id) };
   }
   const today = deps.now();
+  if (deps.sources.findListings !== null) {
+    const ledger = await deps.inbox.readLedger();
+    if (unitsLeftToday(ledger, 'places', today, deps.settings) < MAX_REQUESTS) {
+      return { refused: blocked(NO_LOOKUPS_LEFT) };
+    }
+  }
   const checked = places ? checkPlaces(city, places, today) : null;
   if (checked && 'reason' in checked) return { refused: blocked(checked.reason) };
   const plan = checked
@@ -326,6 +391,7 @@ async function claimRun<Block>(
     reason: null,
     plan,
     requests: [],
+    candidates: [],
     summary: null,
   };
   return { run };
@@ -336,24 +402,41 @@ async function checkInboxFiles(city: string, inbox: Inbox): Promise<void> {
   await Promise.all([inbox.readWaiting(city), inbox.readDismissed(), inbox.readSnapshot()]);
 }
 
+/** The searches that are still missing, then the merge. A run that has its summary did both. */
+async function search<Block>(run: RunRecord, deps: FindDeps<Block>): Promise<RunRecord> {
+  if (run.summary !== null) return run;
+  const sent = await sendMissing(run, deps);
+  return sent.state === 'running' ? finishSearch(sent, deps) : sent;
+}
+
 export async function runFind<Block>(
   options: FindOptions,
   deps: FindDeps<Block>,
 ): Promise<FindResult> {
+  // First of all, and whatever happens to this run: texts older than 30 days go, in every city
+  await deps.evidence.deleteOldTexts(deps.now());
   const claim = await claimRun(options, deps);
   if ('refused' in claim) return claim.refused;
   await checkInboxFiles(claim.run.city, deps.inbox);
   await deps.inbox.writeRun(claim.run);
-  const sent = await sendMissing(claim.run, deps);
-  const ended = sent.state === 'running' ? await finishRun(sent, deps) : sent;
+  const searched = await search(claim.run, deps);
+  const ended = searched.state === 'running' ? await gatherAll(searched, deps) : searched;
   const finishedAt = ended.state === 'stopped' ? null : deps.now().toISOString();
-  await deps.inbox.writeRun({ ...ended, finishedAt });
+  // Written again at the end, so that the run's record holds the cost of its evidence too
+  const usd = runCostUsd(await deps.inbox.readLedger(), ended.id);
+  const summary = ended.summary && { ...ended.summary, usd };
+  await deps.inbox.writeRun({ ...ended, finishedAt, summary });
   const state = ended.state === 'running' ? 'failed' : ended.state;
   return {
     state,
     reason: ended.reason,
     runId: ended.id,
-    kept: ended.summary?.kept ?? [],
-    leftOut: ended.summary?.leftOut ?? [],
+    kept: summary?.kept ?? [],
+    leftOut: summary?.leftOut ?? [],
+    evidence: linesOf(
+      ended.candidates,
+      await deps.inbox.readWaiting(ended.city),
+      await deps.evidence.readCity(ended.city),
+    ),
   };
 }
