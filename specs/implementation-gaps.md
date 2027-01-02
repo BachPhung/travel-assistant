@@ -30,7 +30,7 @@ Against [Ingest Follows Latest Guide](constraints/ingest-follows-latest-guide.md
 
 | Date | Node | Code today |
 |------|------|------------|
-| 2027-01-01 | [Restaurant Curation](features/restaurant-curation.md) — Evidence, Matching a Google Listing, Videos as Evidence, Score | Each source can be asked and each rule is tested, but no run gathers evidence for its candidates or computes a score yet, and there is no queue |
+| 2027-01-01 | [Restaurant Curation](features/restaurant-curation.md) — Gathering Evidence in a Run, Videos as Evidence, Score | A run gathers the evidence and prints each score, but there is no queue in which an admin sees the candidates in order, confirms an unconfirmed video, picks a listing, joins two candidates of one Google place, or has evidence gathered again |
 
 ## Open questions
 

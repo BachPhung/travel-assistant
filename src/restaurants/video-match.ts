@@ -93,14 +93,17 @@ export function judgeVideo(place: Place, reading: VideoReading): VideoJudgement 
 export const hasStrongPaymentSign = (signs: PaymentSigns) =>
   signs.statedSponsorship || signs.discountOrBooking || signs.paidPromotionLabel;
 
-const isCleanYes = (video: JudgedVideo) => video.verdict === 'yes' && !video.strongPaymentSign;
+/** What the reading rules need to know of a video that was handled */
+export type HandledVideo = Pick<JudgedVideo, 'verdict' | 'nameRelation' | 'strongPaymentSign'>;
+
+const isCleanYes = (video: HandledVideo) => video.verdict === 'yes' && !video.strongPaymentSign;
 
 /** Whether the next search result is read: not after a "yes" that counts, and five at most */
-export const keepReading = (read: readonly JudgedVideo[]) =>
+export const keepReading = (read: readonly HandledVideo[]) =>
   read.length < MAX_VIDEOS_READ && !read.some(isCleanYes);
 
 /** Every "yes"; without one, the single unconfirmed video most likely to be the place's */
-export function keptVideos(read: readonly JudgedVideo[]): readonly JudgedVideo[] {
+export function keptVideos<Video extends HandledVideo>(read: readonly Video[]): readonly Video[] {
   const yes = read.filter((video) => video.verdict === 'yes');
   if (yes.length > 0) return yes;
   const unconfirmed = read.filter((video) => video.verdict === 'unconfirmed');

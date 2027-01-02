@@ -53,6 +53,23 @@ A comment line (`: ping`) is sent every 15 seconds to keep the connection open.
 | `RUN_MIGRATIONS_ON_START` | no | Default `true`; `false` on Lambda |
 | `PG_POOL_MAX_USES` | no | Queries before a pooled connection is replaced. Unset: no limit |
 
+### Restaurant worker
+
+`npm run restaurants:find` runs on the laptop only; the API reads none of these. Rules: [specs/features/restaurant-curation.md](../specs/features/restaurant-curation.md).
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `RESTAURANT_SEARCH_API_KEY` | yes | A Claude key of its own for the web searches and the warnings, so that its spend limit can be set on its own in the Claude Console |
+| `GOOGLE_MAPS_API_KEY` | for evidence | Places API (New): a candidate's listing, rating and reviews |
+| `YOUTUBE_API_KEY` | for evidence | YouTube Data API: videos, their details and comments |
+| `GEMINI_API_KEY` | for evidence | The model that watches a video |
+| `GEMINI_MODEL` | no | Default `gemini-3.5-flash-lite` |
+| `RESTAURANT_MONTHLY_LIMIT_USD` | no | The worker's spending per UTC month, default `8` |
+| `RESTAURANT_DAILY_PLACES_CALLS` | no | Google lookups per Pacific date, default `30` |
+| `RESTAURANT_DAILY_VIDEO_MINUTES` | no | Minutes of video read per Pacific date, default `400` |
+
+A source whose key is not set is skipped, and the candidates are marked with it as unavailable.
+
 ## Scripts
 
 | Script | Purpose |
@@ -67,6 +84,7 @@ A comment line (`: ping`) is sent every 15 seconds to keep the connection open.
 | `npm run migrate:create -- <name>` / `migrate:up` / `migrate:down` | Database migrations |
 | `npm run infra:deploy` | Migrates the production database, deploys `TravelApi` and `TravelWeb`, removes unused images |
 | `npm run ingest:prod` | Brings the production database in line with `data/docs` |
+| `npm run restaurants:find -- --city <key> [--places <file.jsonl>] [--resume]` | Finds restaurant candidates for one city by web search and gathers evidence for them. Files in `data/restaurant-inbox/`; exit code 2 when the run stopped at a limit (continue with `--resume`) |
 | `npm run web:deploy` | Builds and publishes the web app (CI does it on its own after a `web/` change) |
 
 ## Adding travel guides
